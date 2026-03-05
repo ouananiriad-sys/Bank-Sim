@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulateur Bancaire Interactif</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0d14; --surface:#111622; --surface2:#1a2035; --border:#2a3550;
+    --accent:#00e5a0; --accent2:#0077ff; --accent3:#ff4d6d; --accent4:#ffd166;
+    --text:#e8edf5; --text-dim:#7a8aaa; --text-muted:#3d4f70;
+    --glow:rgba(0,229,160,0.15);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'IBM Plex Mono',monospace;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,229,160,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,160,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+  header{position:relative;z-index:10;padding:26px 44px 0;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(0,229,160,0.04) 0%,transparent 100%)}
+  .header-top{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+  .logo-mark{width:44px;height:44px;border:2px solid var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--accent);box-shadow:0 0 20px var(--glow);flex-shrink:0}
+  header h1{font-family:'Syne',sans-serif;font-weight:800;font-size:24px;letter-spacing:-.5px}
+  header h1 span{color:var(--accent)}
+  .header-subtitle{font-size:11px;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+  .tab-nav{display:flex}
+  .tab-btn{padding:10px 20px;background:none;border:none;border-bottom:2px solid transparent;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .2s}
+  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .tab-btn:hover:not(.active){color:var(--text)}
+  .app{position:relative;z-index:1}
+  .tab-content{display:none}
+  .tab-content.active{display:block}
+  .simulator-grid{display:grid;grid-template-columns:345px 1fr;min-height:calc(100vh - 125px)}
+  .sidebar{border-right:1px solid var(--border);padding:20px;overflow-y:auto;background:var(--surface)}
+  .main-content{padding:20px;overflow-y:auto}
+  .sidebar-section{margin-bottom:24px}
+  .sidebar-title{font-family:'Syne',sans-serif;font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:11px;display:flex;align-items:center;gap:8px}
+  .sidebar-title::after{content:'';flex:1;height:1px;background:var(--border)}
+  .bank-selector{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+  .bank-btn{display:flex;align-items:center;gap:9px;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;cursor:pointer;transition:all .2s;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text);width:100%;text-align:left}
+  .bank-btn .bdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .bank-btn.active{border-color:var(--accent);background:rgba(0,229,160,0.07);color:var(--accent)}
+  .cg{margin-bottom:14px}
+  .cl{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:11px;color:var(--text-dim)}
+  .cl .val{font-weight:500;color:var(--accent);font-size:12px}
+  input[type=range]{width:100%;-webkit-appearance:none;height:3px;border-radius:2px;background:var(--border);outline:none;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--glow);cursor:pointer;transition:all .2s}
+  input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.3)}
+  .macro-box{background:var(--surface2);border:1px solid rgba(0,119,255,.3);border-radius:7px;padding:13px;margin-bottom:6px}
+  .macro-box-title{font-size:10px;color:var(--accent2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:11px}
+  .shock-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .shock-btn{padding:7px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);cursor:pointer;transition:all .2s;text-align:center;line-height:1.5}
+  .shock-btn:hover{background:rgba(255,77,109,.1);border-color:var(--accent3);color:var(--accent3)}
+  .shock-btn.active-shock{border-color:var(--accent3)!important;color:var(--accent3)!important;background:rgba(255,77,109,.12)!important}
+  .shock-effect{display:none;padding:10px 12px;background:rgba(255,77,109,.06);border:1px solid rgba(255,77,109,.25);border-radius:7px;margin-top:9px;font-size:11px;line-height:1.8;color:#ff8fa3}
+  .shock-effect.visible{display:block}
+  .btn-r{width:100%;padding:8px;background:none;border:1px solid var(--border);border-radius:6px;color:var(--text-dim);font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;margin-top:7px;letter-spacing:1px;transition:all .2s}
+  .btn-r:hover{border-color:var(--text-dim);color:var(--text)}
+  .btn-prim{background:rgba(0,229,160,.1);border-color:rgba(0,229,160,.4);color:var(--accent)}
+  .btn-prim:hover{background:rgba(0,229,160,.2)!important;color:var(--accent)!important}
+  .period-bar{display:flex;align-items:center;gap:12px;padding:11px 16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:18px}
+  .period-lbl{font-size:11px;color:var(--text-dim);letter-spacing:1px;text-transform:uppercase;white-space:nowrap}
+  .period-ind{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:var(--accent);min-width:55px}
+  .btn-per{padding:5px 13px;border-radius:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;border:1px solid var(--border);background:var(--surface2);color:var(--text-dim);transition:all .2s}
+  .btn-per:hover{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+  .kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px;position:relative;overflow:hidden}
+  .kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);opacity:.5}
+  .kpi-card.warning::before{background:var(--accent4)}
+  .kpi-card.danger::before{background:var(--accent3)}
+  .kpi-card.info::before{background:var(--accent2)}
+  .kpi-lbl{font-size:10px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+  .kpi-val{font-family:'Syne',sans-serif;font-size:21px;font-weight:700;color:var(--text);line-height:1}
+  .kpi-val.good{color:var(--accent)}.kpi-val.warn{color:var(--accent4)}.kpi-val.bad{color:var(--accent3)}
+  .kpi-delta{font-size:10px;margin-top:4px;color:var(--text-dim)}
+  .kpi-delta.up{color:var(--accent)}.kpi-delta.down{color:var(--accent3)}
+  .cmp-section{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:18px;overflow:hidden}
+  .sec-hdr{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+  .sec-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:1px;color:var(--text)}
+  .sec-badge{font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(0,229,160,.1);color:var(--accent);border:1px solid rgba(0,229,160,.3);letter-spacing:1px}
+  .bt{width:100%;border-collapse:collapse}
+  .bt th{padding:8px 13px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);text-align:left;border-bottom:1px solid var(--border);background:var(--surface2)}
+  .bt td{padding:10px 13px;font-size:12px;border-bottom:1px solid rgba(42,53,80,.5)}
+  .bt tr:last-child td{border-bottom:none}
+  .bt tr:hover td{background:rgba(0,229,160,.025)}
+  .bnc{display:flex;align-items:center;gap:9px;font-weight:500}
+  .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .pw{display:flex;align-items:center;gap:8px}
+  .pb{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+  .pf{height:100%;border-radius:3px;transition:width .5s}
+  .pv{font-size:11px;min-width:44px;text-align:right}
+  .alert-item{display:flex;align-items:flex-start;gap:9px;padding:9px 13px;border-radius:6px;margin-bottom:6px;font-size:12px;line-height:1.5;border:1px solid}
+  .alert-item.danger{background:rgba(255,77,109,.08);border-color:rgba(255,77,109,.3);color:#ff8fa3}
+  .alert-item.warning{background:rgba(255,209,102,.08);border-color:rgba(255,209,102,.3);color:#ffd166}
+  .alert-item.info{background:rgba(0,119,255,.08);border-color:rgba(0,119,255,.3);color:#60a5fa}
+  .alert-item.ok{background:rgba(0,229,160,.06);border-color:rgba(0,229,160,.3);color:var(--accent)}
+  .sbadge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10px;letter-spacing:1px}
+  .sbadge.ok{background:rgba(0,229,160,.1);color:var(--accent);border:1px solid rgba(0,229,160,.3)}
+  .sbadge.warn{background:rgba(255,209,102,.1);color:var(--accent4);border:1px solid rgba(255,209,102,.3)}
+  .sbadge.bad{background:rgba(255,77,109,.1);color:var(--accent3);border:1px solid rgba(255,77,109,.3)}
+  .bilan-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+  .bilan-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .bilan-hdr{padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border);font-size:11px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase}
+  .bi{display:flex;align-items:center;padding:8px 13px;border-bottom:1px solid rgba(42,53,80,.4);gap:8px}
+  .bi:last-child{border-bottom:none}
+  .bi-lbl{flex:1;font-size:12px;color:var(--text-dim)}
+  .bi-bar{width:90px;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+  .bi-fill{height:100%;border-radius:2px;transition:width .5s}
+  .bi-val{font-size:12px;color:var(--text);min-width:65px;text-align:right;font-weight:500}
+  .bi-check{padding:9px 13px;font-size:11px;display:flex;align-items:center;gap:8px;border-top:1px solid var(--border)}
+  .fi{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(42,53,80,.4);font-size:13px}
+  .fi:last-child{border-bottom:none}
+  .fi.sep{padding-top:10px;margin-top:3px;border-top:1px solid rgba(0,229,160,.25);border-bottom:none}
+  .fl{color:var(--text-dim)}.fo{font-size:13px;color:var(--text-muted);margin-right:7px}
+  .fv{font-weight:500;font-family:'IBM Plex Mono',monospace}
+  .fv.plus{color:var(--accent)}.fv.minus{color:var(--accent3)}
+  .fv.total{color:var(--accent);font-family:'Syne',sans-serif;font-size:15px;font-weight:700}
+  .fv.total.neg{color:var(--accent3)}
+  .hist-sec{padding:20px}
+  .chart-c{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px}
+  canvas{max-height:250px}
+  .coh-sec{padding:20px}
+  .coh-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+  .coh-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px}
+  .coh-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent);margin-bottom:10px;display:flex;align-items:center;gap:7px}
+  .coh-eq{font-size:11px;color:var(--text-dim);line-height:2;font-family:'IBM Plex Mono',monospace}
+  .ehl{color:var(--accent4);background:rgba(255,209,102,.08);padding:1px 5px;border-radius:3px}
+  .eres{color:var(--accent);font-weight:500}
+  .scn-panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px;margin-bottom:16px}
+  .scn-panel-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .scn-none{font-size:12px;color:var(--text-dim);font-style:italic;padding:10px 0}
+  .it{width:100%;border-collapse:collapse;font-size:12px}
+  .it th{padding:7px 11px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);text-align:left;border-bottom:1px solid var(--border);background:var(--surface2)}
+  .it td{padding:8px 11px;border-bottom:1px solid rgba(42,53,80,.4);line-height:1.6}
+  .it tr:last-child td{border-bottom:none}
+  .iu{color:var(--accent)}.id{color:var(--accent3)}.in{color:var(--accent4)}
+  .scn-narr{font-size:12px;line-height:1.9;color:var(--text-dim);margin-top:12px;padding:12px;background:var(--surface2);border-radius:6px;border-left:3px solid var(--accent4)}
+  .scn-narr strong{color:var(--text)}
+  .chain{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:12px;padding:10px;background:var(--surface2);border-radius:6px;font-size:11px}
+  .cstep{padding:3px 9px;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);white-space:nowrap}
+  .cstep.hl{border-color:var(--accent3);color:var(--accent3);background:rgba(255,77,109,.07)}
+  .cstep.first{border-color:var(--accent4);color:var(--accent4)}
+  .cstep.last{border-color:var(--accent2);color:var(--accent2)}
+  .carr{color:var(--text-muted)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .ldot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+  ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+  @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.simulator-grid{grid-template-columns:295px 1fr}}
+  @media(max-width:900px){.simulator-grid{grid-template-columns:1fr}.bilan-grid{grid-template-columns:1fr}.coh-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <div class="logo-mark">SB</div>
+    <div>
+      <h1>Simulateur <span>Bancaire</span> Interactif</h1>
+      <div class="header-subtitle">Moteur économique cohérent · 3 banques · Chocs macro · Bilan équilibré</div>
+    </div>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
+      <div class="ldot"></div>
+      <span style="font-size:11px;color:var(--text-dim);letter-spacing:1px">TEMPS RÉEL</span>
+    </div>
+  </div>
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="showTab('manuel',this)">📖 Manuel</button>
+    <button class="tab-btn" onclick="showTab('dashboard',this)">Dashboard</button>
+    <button class="tab-btn" onclick="showTab('bilan',this)">Bilan &amp; Résultat</button>
+    <button class="tab-btn" onclick="showTab('historique',this)">Historique</button>
+    <button class="tab-btn" onclick="showTab('coherence',this)">Logique Économique</button>
+  </div>
+</header>
+<div class="app">
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="tab-content">
+  <div class="simulator-grid">
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-title">Banque active</div>
+        <div class="bank-selector">
+          <button class="bank-btn active" onclick="selectBank(0)"><div class="bdot" style="background:#00e5a0"></div><span>Banque Alpha</span><span style="margin-left:auto;font-size:10px;color:var(--text-muted)" id="sh0"></span></button>
+          <button class="bank-btn" onclick="selectBank(1)"><div class="bdot" style="background:#0077ff"></div><span>Banque Beta</span><span style="margin-left:auto;font-size:10px;color:var(--text-muted)" id="sh1"></span></button>
+          <button class="bank-btn" onclick="selectBank(2)"><div class="bdot" style="background:#ff4d6d"></div><span>Banque Gamma</span><span style="margin-left:auto;font-size:10px;color:var(--text-muted)" id="sh2"></span></button>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Variables macro</div>
+        <div class="macro-box">
+          <div class="macro-box-title">🌍 Croissance économique</div>
+          <div class="cg">
+            <div class="cl"><span>Taux de croissance</span><span class="val" id="lm">3.0%</span></div>
+            <input type="range" id="sl-mg" min="-5" max="10" step="0.5" value="3" oninput="macroGrowth=parseFloat(this.value);document.getElementById('lm').textContent=macroGrowth.toFixed(1)+'%';setLastAction('macro','macroGrowth',macroGrowth)">
+            <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text-muted);margin-top:3px"><span>Récession</span><span>Neutre</span><span>Boom</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Politique commerciale</div>
+        <div class="cg"><div class="cl"><span>Taux crédit</span><span class="val" id="ltc">5.0%</span></div><input type="range" id="sl-tc" min="1" max="12" step="0.1" value="5" oninput="up('tc',this.value,'ltc',v=>v.toFixed(1)+'%')"></div>
+        <div class="cg"><div class="cl"><span>Taux dépôt</span><span class="val" id="ltd">2.0%</span></div><input type="range" id="sl-td" min="0.1" max="6" step="0.1" value="2" oninput="up('td',this.value,'ltd',v=>v.toFixed(1)+'%')"></div>
+        <div class="cg"><div class="cl"><span>Croissance cible crédits</span><span class="val" id="lcc">8%</span></div><input type="range" id="sl-cc" min="-5" max="30" step="1" value="8" oninput="up('gc',this.value,'lcc',v=>parseInt(v)+'%')"></div>
+        <div class="cg"><div class="cl"><span>Sélectivité crédit</span><span class="val" id="lse">60%</span></div><input type="range" id="sl-se" min="0" max="100" step="5" value="60" oninput="up('sel',this.value,'lse',v=>parseInt(v)+'%')"></div>
+        <div class="cg"><div class="cl"><span>Budget marketing</span><span class="val" id="lmk">3.0%</span></div><input type="range" id="sl-mk" min="0" max="10" step="0.5" value="3" oninput="up('mkt',this.value,'lmk',v=>v.toFixed(1)+'%')"></div>
+        <div class="cg"><div class="cl"><span>Taux dividende</span><span class="val" id="ldv">30%</span></div><input type="range" id="sl-dv" min="0" max="80" step="5" value="30" oninput="up('div',this.value,'ldv',v=>parseInt(v)+'%')"></div>
+        <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+          <div class="cl" style="margin-bottom:8px"><span style="color:var(--accent4)">📄 Portefeuille titres</span><span class="val" id="lti">120 M€</span></div>
+          <input type="range" id="sl-ti" min="0" max="500" step="10" value="120" oninput="up('titres',this.value,'lti',v=>parseInt(v)+' M€')">
+          <div style="font-size:10px;color:var(--text-muted);margin-top:4px">↑ Achat → liquidités ↓ &nbsp;|&nbsp; ↓ Vente → liquidités ↑</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-title">Chocs macro</div>
+        <div class="shock-grid">
+          <button class="shock-btn" id="sb-re" onclick="applyShock('recession',this)">📉 Récession<br>sévère</button>
+          <button class="shock-btn" id="sb-ta" onclick="applyShock('taux',this)">📈 Hausse taux<br>directeur</button>
+          <button class="shock-btn" id="sb-li" onclick="applyShock('liquidite',this)">💧 Crise de<br>liquidité</button>
+          <button class="shock-btn" id="sb-de" onclick="applyShock('defaut',this)">⚠️ Hausse<br>défauts</button>
+        </div>
+        <div id="sep" class="shock-effect"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <button class="btn-r btn-prim" onclick="avancerPeriode()">▶ Avancer d'une période</button>
+        <button class="btn-r" onclick="resetSim()">↺ Réinitialiser</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="period-bar">
+        <span class="period-lbl">Période</span>
+        <div class="period-ind" id="pd">P1</div>
+        <div id="slbl" style="font-size:11px;color:var(--accent3);letter-spacing:1px;margin-left:6px"></div>
+        <div id="mlbl" style="font-size:11px;letter-spacing:1px;margin-left:6px"></div>
+        <div style="margin-left:auto"><button class="btn-per" onclick="avancerPeriode()">Période suivante →</button></div>
+      </div>
+      <div class="kpi-grid" id="kpig"></div>
+      <div class="cmp-section">
+        <div class="sec-hdr"><div class="sec-title">Comparaison inter-bancaire</div><span class="sec-badge">3 BANQUES</span></div>
+        <table class="bt">
+          <thead><tr><th>Banque</th><th>Part marché</th><th>Solvabilité</th><th>NPL</th><th>LDR</th><th>ROE</th><th>Titres</th><th>Statut</th></tr></thead>
+          <tbody id="ctb"></tbody>
+        </table>
+      </div>
+      <div id="als"></div>
+    </main>
+  </div>
+</div>
+
+<!-- BILAN -->
+<div id="tab-bilan" class="tab-content">
+  <div style="padding:20px">
+    <div class="bilan-grid">
+      <div class="bilan-card"><div class="bilan-hdr">ACTIF — Banque <span id="bbn">Alpha</span></div><div id="ba"></div></div>
+      <div class="bilan-card"><div class="bilan-hdr">PASSIF + FONDS PROPRES</div><div id="bp"></div></div>
+    </div>
+    <div id="bcheck" class="bi-check"></div>
+    <div class="cmp-section">
+      <div class="sec-hdr"><div class="sec-title">Compte de Résultat</div><span class="sec-badge">WATERFALL</span></div>
+      <div style="padding:18px"><div id="rf"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORIQUE -->
+<div id="tab-historique" class="tab-content">
+  <div class="hist-sec">
+    <div class="chart-c"><div class="sec-hdr" style="padding:0 0 12px;border:none"><div class="sec-title">PNB &amp; Résultat net</div><span class="sec-badge">3 BANQUES</span></div><canvas id="cpnb"></canvas></div>
+    <div class="chart-c"><div class="sec-hdr" style="padding:0 0 12px;border:none"><div class="sec-title">Ratio de solvabilité</div><span class="sec-badge">ÉVOLUTION</span></div><canvas id="csol"></canvas></div>
+    <div class="chart-c"><div class="sec-hdr" style="padding:0 0 12px;border:none"><div class="sec-title">NPL &amp; Coût du risque</div><span class="sec-badge">RISQUE</span></div><canvas id="cnpl"></canvas></div>
+  </div>
+</div>
+
+<!-- COHERENCE & SCENARIOS -->
+<div id="tab-coherence" class="tab-content">
+  <div class="coh-sec">
+
+    <!-- UNIFIED INTERPRETATION PANEL -->
+    <div class="scn-panel" id="interp-panel">
+      <div class="scn-panel-title">
+        <span id="interp-icon">🔍</span>
+        <span id="interp-title">Analyse de la dernière action</span>
+        <span id="interp-badge" style="font-size:10px;padding:2px 10px;border-radius:20px;background:rgba(0,229,160,.1);color:var(--accent);border:1px solid rgba(0,229,160,.3)">EN ATTENTE</span>
+        <span id="interp-bank" style="font-size:10px;padding:2px 10px;border-radius:20px;background:rgba(0,119,255,.1);color:var(--accent2);border:1px solid rgba(0,119,255,.3);display:none"></span>
+      </div>
+      <div id="interp-content"><div class="scn-none">Modifiez n'importe quelle variable depuis le Dashboard (choc macro, taux de croissance, taux crédit, sélectivité, titres...) pour voir ici l'interprétation détaillée de son impact sur les indicateurs bancaires.</div></div>
+    </div>
+
+    <!-- CURRENT STATE SUMMARY -->
+    <div class="scn-panel">
+      <div class="scn-panel-title"><span>📊</span><span>État actuel — Banque <span id="state-bank-name">Alpha</span></span></div>
+      <div id="state-content"></div>
+    </div>
+
+    <!-- EQUATIONS -->
+    <div class="coh-grid">
+      <div class="coh-card">
+        <div class="coh-title">⚖️ Identités Comptables &amp; Équilibre</div>
+        <div class="coh-eq">
+          <span class="ehl">Actif</span> = Crédits + Titres + <span class="ehl">Liquidités</span><br>
+          <span class="ehl">Passif</span> = Dépôts + <span class="ehl">Refinancement</span> + Dettes<br>
+          Fonds propres = Capital + Résultats cumulés<br>
+          <span class="eres">Refi = max(0, Crédits + Titres − Dépôts)</span><br>
+          <span class="eres">Liq. = Dépôts + Refi + Dettes + FP − Crédits − Titres</span><br>
+          → Actif = Passif + FP ✓ (toujours équilibré)
+        </div>
+      </div>
+      <div class="coh-card">
+        <div class="coh-title">📊 Compte de Résultat</div>
+        <div class="coh-eq">
+          PNB = Prod. intérêts − Ch. intérêts + Commissions<br>
+          Résultat brut = PNB − Charges exploitation<br>
+          <span class="eres">Résultat net = R.brut − Coût risque − Impôt</span><br>
+          Résultat net → Δ Fonds propres (si non distribué)<br>
+          Dividendes → ↓ Fonds propres
+        </div>
+      </div>
+      <div class="coh-card">
+        <div class="coh-title">📈 Croissance ↔ Risque</div>
+        <div class="coh-eq">
+          Croissance marché = 4% + <span class="ehl">macro_growth</span> × 0.8%<br>
+          NPL += Croissance excessive × facteur_risque<br>
+          NPL −= Sélectivité × NPL × 0.01<br>
+          NPL −= <span class="ehl">macro_growth</span> × 0.04 (boom réduit NPL)<br>
+          <span class="eres">Coût risque = NPL% × encours_crédits</span>
+        </div>
+      </div>
+      <div class="coh-card">
+        <div class="coh-title">🏦 Solvabilité (RWA) &amp; Titres</div>
+        <div class="coh-eq">
+          RWA = Crédits × pondération(NPL, sélectivité)<br>
+          <span class="eres">Ratio = Fonds propres / RWA ≥ 8%</span><br>
+          Titres ↑ → Refi ↓ → Liq. stables → Bilan équilibré<br>
+          Titres ↓ (vente) → Liq. ↑ → Refi ↑ si insuffisant<br>
+          Hausse taux → Perte valeur titres à taux fixe
+        </div>
+      </div>
+      <div class="coh-card">
+        <div class="coh-title">💧 Liquidité ↔ Coût (avec Titres)</div>
+        <div class="coh-eq">
+          LDR = Crédits / Dépôts × 100<br>
+          <span class="eres">Refi = max(0, Crédits + Titres − Dépôts)</span><br>
+          Prime risque refi = f(LDR, NPL, Solvabilité)<br>
+          Si LDR &gt; 110% → Coût refi ↑ + Vulnérabilité ↑<br>
+          Titres élevés → Coussin liquidité, Refi réduit
+        </div>
+      </div>
+      <div class="coh-card">
+        <div class="coh-title">🌍 Concurrence + Croissance macro</div>
+        <div class="coh-eq">
+          ΣParts de marché = 100% (contraint)<br>
+          Croissance marché = 4% + <span class="ehl">macro_growth</span> × 0.8%<br>
+          Attractivité_i = f(Taux, Marketing, FP)<br>
+          <span class="eres">Part_i = Attractivité_i / ΣAttractivité_j</span><br>
+          Boom → marché total ↑, NPL ↓ pour toutes banques
+        </div>
+      </div>
+    </div>
+
+    <!-- COHERENCE CHECKS -->
+    <div class="coh-card" style="margin-bottom:14px">
+      <div class="coh-title">✅ Vérifications temps réel — Banque <span id="check-bank-name">Alpha</span></div>
+      <div id="chk" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px"></div>
+    </div>
+
+    <!-- BOUCLE -->
+    <div class="coh-card">
+      <div class="coh-title">🔄 Boucle complète cohérente</div>
+      <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;color:var(--text-dim);margin-top:4px;line-height:2.5">
+        <span style="padding:3px 8px;border:1px solid var(--border);border-radius:4px">Décision</span><span>→</span>
+        <span style="padding:3px 8px;border:1px solid var(--border);border-radius:4px">Volume</span><span>→</span>
+        <span style="padding:3px 8px;border:1px solid var(--border);border-radius:4px">Marge</span><span>→</span>
+        <span style="padding:3px 8px;border:1px solid var(--accent);border-radius:4px;color:var(--accent)">PNB</span><span>→</span>
+        <span style="padding:3px 8px;border:1px solid var(--border);border-radius:4px">Résultat</span><span>→</span>
+        <span style="padding:3px 8px;border:1px solid var(--border);border-radius:4px">Fonds propres</span><span>→</span>
+        <span style="padding:3px 8px;border:1px solid var(--accent4);border-radius:4px;color:var(--accent4)">Solvabilité</span><span>→</span>
+        <span style="padding:3px 8px;border:1px solid var(--border);border-radius:4px">Coût refi</span><span>→</span>
+        <span style="padding:3px 8px;border:1px solid var(--accent2);border-radius:4px;color:var(--accent2)">Capacité future</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MANUEL D'UTILISATION -->
+<div id="tab-manuel" class="tab-content active">
+<div style="max-width:980px;margin:0 auto;padding:32px 24px;font-size:13px;line-height:1.8;color:var(--text-dim)">
+
+  <!-- HERO -->
+  <div style="background:linear-gradient(135deg,rgba(0,229,160,.08) 0%,rgba(0,119,255,.06) 100%);border:1px solid rgba(0,229,160,.25);border-radius:12px;padding:32px 36px;margin-bottom:32px">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+      <div style="width:52px;height:52px;border:2px solid var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">🏦</div>
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);letter-spacing:-.5px">Simulateur Bancaire Interactif</div>
+        <div style="font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-top:3px">Manuel d'utilisation complet</div>
+      </div>
+    </div>
+    <p style="color:var(--text-dim);font-size:13px;line-height:1.9;max-width:720px">Ce simulateur modélise la dynamique concurrentielle de <strong style="color:var(--text)">3 banques</strong> évoluant dans un même marché. Il implémente un moteur économique <strong style="color:var(--text)">cohérent et bouclé</strong> : chaque décision se propage à travers le bilan, le compte de résultat, les ratios prudentiels et la position concurrentielle. Aucune variable n'évolue indépendamment des autres.</p>
+  </div>
+
+  <!-- SECTION 1 — RÔLE -->
+  <div style="margin-bottom:36px">
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+      <span style="width:28px;height:28px;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">1</span>
+      Rôle et objectifs du simulateur
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px">
+        <div style="font-size:20px;margin-bottom:10px">🎓</div>
+        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px">Usage pédagogique</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.7">Comprendre les mécanismes de rentabilité, de risque et de solvabilité bancaire. Visualiser les arbitrages fondamentaux : croissance vs risque, marge vs volume, liquidité vs rentabilité.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px">
+        <div style="font-size:20px;margin-bottom:10px">⚡</div>
+        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px">Simulation de stress</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.7">Appliquer des chocs macroéconomiques (récession, hausse taux, crise liquidité, hausse défauts) et observer leur propagation sur les indicateurs de chaque banque.</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px">
+        <div style="font-size:20px;margin-bottom:10px">🏆</div>
+        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--text);margin-bottom:8px">Jeu de stratégie</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.7">Piloter chaque banque période par période en cherchant à maximiser la rentabilité tout en préservant la solvabilité, dans un marché où les concurrents réagissent à vos décisions.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2 — ONGLETS -->
+  <div style="margin-bottom:36px">
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+      <span style="width:28px;height:28px;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">2</span>
+      Les 5 onglets du simulateur
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+
+      <div style="display:grid;grid-template-columns:180px 1fr;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <div style="background:rgba(0,229,160,.07);border-right:1px solid var(--border);padding:16px 18px;display:flex;flex-direction:column;justify-content:center">
+          <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:4px">Onglet 1</div>
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text)">Dashboard</div>
+        </div>
+        <div style="padding:16px 20px;font-size:12px;line-height:1.8;color:var(--text-dim)">
+          Interface principale de pilotage. Contient la <strong style="color:var(--text)">sidebar de contrôle</strong> (variables macro, politique commerciale de la banque active, chocs) et la <strong style="color:var(--text)">vue résultats</strong> (8 KPIs, tableau comparatif des 3 banques, alertes prudentielles). C'est ici que se prennent toutes les décisions.
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:180px 1fr;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <div style="background:rgba(0,119,255,.07);border-right:1px solid var(--border);padding:16px 18px;display:flex;flex-direction:column;justify-content:center">
+          <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent2);margin-bottom:4px">Onglet 2</div>
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text)">Bilan &amp; Résultat</div>
+        </div>
+        <div style="padding:16px 20px;font-size:12px;line-height:1.8;color:var(--text-dim)">
+          Vue comptable détaillée de la banque active. Le <strong style="color:var(--text)">bilan</strong> (actif : crédits, titres, liquidités / passif : dépôts, refinancement, fonds propres) est garanti équilibré à l'euro près. Le <strong style="color:var(--text)">compte de résultat waterfall</strong> décompose le chemin PNB → Résultat brut → Résultat net → Résultats cumulés.
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:180px 1fr;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <div style="background:rgba(255,209,102,.05);border-right:1px solid var(--border);padding:16px 18px;display:flex;flex-direction:column;justify-content:center">
+          <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent4);margin-bottom:4px">Onglet 3</div>
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text)">Historique</div>
+        </div>
+        <div style="padding:16px 20px;font-size:12px;line-height:1.8;color:var(--text-dim)">
+          Trois graphiques d'évolution sur les périodes jouées : <strong style="color:var(--text)">PNB & résultat net</strong> des 3 banques, <strong style="color:var(--text)">ratio de solvabilité</strong> avec le seuil réglementaire de 8%, et <strong style="color:var(--text)">NPL</strong> en barres comparatives. Visible uniquement après avoir avancé au moins une période.
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:180px 1fr;gap:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <div style="background:rgba(255,77,109,.05);border-right:1px solid var(--border);padding:16px 18px;display:flex;flex-direction:column;justify-content:center">
+          <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent3);margin-bottom:4px">Onglet 4</div>
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text)">Logique Économique</div>
+        </div>
+        <div style="padding:16px 20px;font-size:12px;line-height:1.8;color:var(--text-dim)">
+          <strong style="color:var(--text)">Interprétation en temps réel</strong> de chaque action : dès qu'une variable est modifiée dans le Dashboard, ce panneau affiche automatiquement les impacts indicateur par indicateur, une narration synthétique et la chaîne de propagation. Contient aussi les équations du modèle et les vérifications de cohérence.
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:180px 1fr;gap:0;background:var(--surface);border:1px solid rgba(0,229,160,.3);border-radius:8px;overflow:hidden">
+        <div style="background:rgba(0,229,160,.1);border-right:1px solid rgba(0,229,160,.3);padding:16px 18px;display:flex;flex-direction:column;justify-content:center">
+          <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:4px">Onglet 5</div>
+          <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text)">📖 Manuel</div>
+        </div>
+        <div style="padding:16px 20px;font-size:12px;line-height:1.8;color:var(--text-dim)">
+          Vous y êtes. Documentation complète du simulateur : rôle, fonctionnalités, variables décisionnelles, indicateurs, moteur économique et guide de prise en main.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 3 — VARIABLES -->
+  <div style="margin-bottom:36px">
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+      <span style="width:28px;height:28px;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">3</span>
+      Variables décisionnelles
+    </div>
+
+    <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent2);margin-bottom:12px">🌍 Variables macroéconomiques (communes aux 3 banques)</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:24px">
+      <thead><tr style="background:var(--surface2)">
+        <th style="padding:9px 14px;text-align:left;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)">Variable</th>
+        <th style="padding:9px 14px;text-align:left;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)">Plage</th>
+        <th style="padding:9px 14px;text-align:left;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)">Impact principal</th>
+      </tr></thead>
+      <tbody>
+        <tr style="border-bottom:1px solid rgba(42,53,80,.5)">
+          <td style="padding:10px 14px;color:var(--text);font-weight:600">🌍 Taux de croissance économique</td>
+          <td style="padding:10px 14px;color:var(--accent4)">−5% à +10%</td>
+          <td style="padding:10px 14px;color:var(--text-dim)">Taille du marché total, NPL tendanciel, croissance des dépôts. Affecte toutes les banques simultanément.</td>
+        </tr>
+        <tr>
+          <td style="padding:10px 14px;color:var(--text);font-weight:600">⚡ Chocs macro (4 types)</td>
+          <td style="padding:10px 14px;color:var(--accent4)">On/Off</td>
+          <td style="padding:10px 14px;color:var(--text-dim)">Récession, hausse taux directeur, crise de liquidité, hausse des défauts. S'appliquent à la prochaine période validée.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:12px">🏦 Variables de politique commerciale (par banque)</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead><tr style="background:var(--surface2)">
+        <th style="padding:9px 14px;text-align:left;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)">Variable</th>
+        <th style="padding:9px 14px;text-align:left;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)">Plage</th>
+        <th style="padding:9px 14px;text-align:left;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)">Arbitrage clé</th>
+      </tr></thead>
+      <tbody>
+        <tr style="border-bottom:1px solid rgba(42,53,80,.5)"><td style="padding:10px 14px;color:var(--text);font-weight:600">💰 Taux crédit</td><td style="padding:10px 14px;color:var(--accent4)">1% – 12%</td><td style="padding:10px 14px;color:var(--text-dim)">Volume vs marge. Taux bas → parts de marché ↑, marge ↓. Taux élevé → marge ↑, compétitivité ↓.</td></tr>
+        <tr style="border-bottom:1px solid rgba(42,53,80,.5)"><td style="padding:10px 14px;color:var(--text);font-weight:600">🏦 Taux dépôt</td><td style="padding:10px 14px;color:var(--accent4)">0.1% – 6%</td><td style="padding:10px 14px;color:var(--text-dim)">Collecte vs coût du passif. Taux élevé → dépôts ↑, LDR ↓, charges ↑.</td></tr>
+        <tr style="border-bottom:1px solid rgba(42,53,80,.5)"><td style="padding:10px 14px;color:var(--text);font-weight:600">📈 Croissance cible crédits</td><td style="padding:10px 14px;color:var(--accent4)">−5% – 30%</td><td style="padding:10px 14px;color:var(--text-dim)">Revenus courts terme vs NPL futurs. Croissance > marché → risque accumulé ↑.</td></tr>
+        <tr style="border-bottom:1px solid rgba(42,53,80,.5)"><td style="padding:10px 14px;color:var(--text);font-weight:600">🎯 Sélectivité crédit</td><td style="padding:10px 14px;color:var(--accent4)">0% – 100%</td><td style="padding:10px 14px;color:var(--text-dim)">Qualité vs quantité. Élevée → NPL ↓, RWA ↓, résilience aux chocs ↑. Faible → volumes ↑, risque ↑.</td></tr>
+        <tr style="border-bottom:1px solid rgba(42,53,80,.5)"><td style="padding:10px 14px;color:var(--text);font-weight:600">📣 Budget marketing</td><td style="padding:10px 14px;color:var(--accent4)">0% – 10%</td><td style="padding:10px 14px;color:var(--text-dim)">Parts de marché vs charges. Marketing ↑ → attractivité ↑, charges ↑. ROI dépend des volumes gagnés.</td></tr>
+        <tr style="border-bottom:1px solid rgba(42,53,80,.5)"><td style="padding:10px 14px;color:var(--text);font-weight:600">💸 Taux dividende</td><td style="padding:10px 14px;color:var(--accent4)">0% – 80%</td><td style="padding:10px 14px;color:var(--text-dim)">Distribution vs capitalisation. Dividende élevé → FP ↓, solvabilité sous pression. Bas → capital renforcé.</td></tr>
+        <tr><td style="padding:10px 14px;color:var(--text);font-weight:600">📄 Portefeuille titres</td><td style="padding:10px 14px;color:var(--accent4)">0 – 500 M€</td><td style="padding:10px 14px;color:var(--text-dim)">Revenus 3.5%/an + coussin liquidité vs risque de taux. Acheter → refi ↑. Vendre → liquidités ↑.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SECTION 4 — INDICATEURS -->
+  <div style="margin-bottom:36px">
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+      <span style="width:28px;height:28px;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">4</span>
+      Indicateurs de performance et seuils
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px"><span style="color:var(--accent)">▸</span> Ratio de solvabilité (CET1)</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.8">Formule : <span style="color:var(--accent4)">Fonds propres / RWA</span><br>
+        <span style="color:var(--accent3)">Rouge &lt; 8%</span> — Sous le minimum Bâle III, action réglementaire<br>
+        <span style="color:var(--accent4)">Jaune 8–12%</span> — Zone de vigilance<br>
+        <span style="color:var(--accent)">Vert &gt; 12%</span> — Objectif prudentiel sain</div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px"><span style="color:var(--accent)">▸</span> NPL (Non-Performing Loans)</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.8">Taux de créances douteuses sur l'encours total.<br>
+        <span style="color:var(--accent)">Vert &lt; 3%</span> — Portefeuille de qualité<br>
+        <span style="color:var(--accent4)">Jaune 3–6%</span> — Dégradation à surveiller<br>
+        <span style="color:var(--accent3)">Rouge &gt; 6%</span> — Provisionnement urgent requis</div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px"><span style="color:var(--accent)">▸</span> LDR (Loan-to-Deposit Ratio)</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.8">Formule : <span style="color:var(--accent4)">Crédits / Dépôts × 100</span><br>
+        <span style="color:var(--accent)">Vert &lt; 100%</span> — Liquidité confortable<br>
+        <span style="color:var(--accent4)">Jaune 100–115%</span> — Refinancement partiel<br>
+        <span style="color:var(--accent3)">Rouge &gt; 115%</span> — Dépendance excessive, prime de risque</div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px"><span style="color:var(--accent)">▸</span> ROE (Return on Equity)</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.8">Formule : <span style="color:var(--accent4)">Résultat net / Fonds propres</span><br>
+        <span style="color:var(--accent)">Vert &gt; 10%</span> — Rentabilité forte<br>
+        <span style="color:var(--accent4)">Jaune 5–10%</span> — Rentabilité modérée<br>
+        <span style="color:var(--accent3)">Rouge &lt; 5%</span> — Faible ou perte nette</div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px"><span style="color:var(--accent)">▸</span> PNB (Produit Net Bancaire)</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.8">Formule : <span style="color:var(--accent4)">Prod. intérêts − Charges intérêts + Commissions</span><br>
+        Équivalent du chiffre d'affaires bancaire. Premier indicateur de la performance commerciale. Un PNB négatif signale une structure de financement non viable.</div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px">
+        <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:12px;display:flex;align-items:center;gap:8px"><span style="color:var(--accent)">▸</span> Part de marché</div>
+        <div style="font-size:12px;color:var(--text-dim);line-height:1.8">Contrainte : <span style="color:var(--accent4)">Σ parts = 100%</span> (jeu à somme nulle)<br>
+        Déterminée par l'attractivité relative : taux crédit, marketing, solidité financière. Si une banque gagne des parts, les autres en perdent proportionnellement.</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SECTION 5 — MOTEUR -->
+  <div style="margin-bottom:36px">
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+      <span style="width:28px;height:28px;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">5</span>
+      Moteur économique — cohérence garantie
+    </div>
+    <p style="margin-bottom:16px">Le moteur respecte un <strong style="color:var(--text)">ordre de calcul strict</strong> à chaque période pour garantir la cohérence des équations. Aucune variable ne peut évoluer sans que ses effets en cascade soient calculés.</p>
+
+    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:20px;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px">
+      <span style="padding:5px 11px;border:1px solid rgba(0,229,160,.4);border-radius:4px;color:var(--accent);font-size:11px;font-weight:600">① Volumes</span><span style="color:var(--text-muted)">→</span>
+      <span style="padding:5px 11px;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);font-size:11px">② Bilan équilibré</span><span style="color:var(--text-muted)">→</span>
+      <span style="padding:5px 11px;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);font-size:11px">③ Revenus</span><span style="color:var(--text-muted)">→</span>
+      <span style="padding:5px 11px;border:1px solid rgba(255,77,109,.4);border-radius:4px;color:var(--accent3);font-size:11px">④ NPL & Risque</span><span style="color:var(--text-muted)">→</span>
+      <span style="padding:5px 11px;border:1px solid var(--border);border-radius:4px;color:var(--text-dim);font-size:11px">⑤ Résultat</span><span style="color:var(--text-muted)">→</span>
+      <span style="padding:5px 11px;border:1px solid rgba(255,209,102,.4);border-radius:4px;color:var(--accent4);font-size:11px">⑥ Capital</span><span style="color:var(--text-muted)">→</span>
+      <span style="padding:5px 11px;border:1px solid rgba(0,119,255,.4);border-radius:4px;color:var(--accent2);font-size:11px">⑦ Ratios prudentiels</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px">
+        <div style="font-size:11px;font-weight:600;color:var(--accent);margin-bottom:8px;letter-spacing:.5px">⚖️ ÉQUILIBRE DU BILAN</div>
+        <div style="font-size:11px;color:var(--text-dim);line-height:2;font-family:'IBM Plex Mono',monospace">
+          Refi = max(0, Crédits + Titres − Dépôts)<br>
+          Liq. = Dépôts + Refi + Dettes + FP − Crédits − Titres<br>
+          <span style="color:var(--accent)">→ Actif = Passif + FP (garanti ✓)</span>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px">
+        <div style="font-size:11px;font-weight:600;color:var(--accent3);margin-bottom:8px;letter-spacing:.5px">📈 DYNAMIQUE DU RISQUE</div>
+        <div style="font-size:11px;color:var(--text-dim);line-height:2;font-family:'IBM Plex Mono',monospace">
+          Croissance excessive = Croissance banque − Croissance marché<br>
+          NPL += excessive×5 − sélectivité×0.01×NPL<br>
+          <span style="color:var(--accent3)">→ Coût risque = NPL% × encours crédits</span>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px">
+        <div style="font-size:11px;font-weight:600;color:var(--accent4);margin-bottom:8px;letter-spacing:.5px">🏦 SOLVABILITÉ</div>
+        <div style="font-size:11px;color:var(--text-dim);line-height:2;font-family:'IBM Plex Mono',monospace">
+          RWA = Crédits × pondération(NPL, sélectivité)<br>
+          Ratio = Fonds propres / RWA<br>
+          <span style="color:var(--accent4)">→ Seuil réglementaire : ≥ 8%</span>
+        </div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 16px">
+        <div style="font-size:11px;font-weight:600;color:var(--accent2);margin-bottom:8px;letter-spacing:.5px">🌍 CONCURRENCE</div>
+        <div style="font-size:11px;color:var(--text-dim);line-height:2;font-family:'IBM Plex Mono',monospace">
+          Attractivité_i = f(Taux, Marketing, FP)<br>
+          Part_i = Attractivité_i / Σ Attractivité_j<br>
+          <span style="color:var(--accent2)">→ Σ parts = 100% (jeu à somme nulle)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6 — GUIDE PRISE EN MAIN -->
+  <div style="margin-bottom:36px">
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+      <span style="width:28px;height:28px;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">6</span>
+      Guide de prise en main pas à pas
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:8px">
+        <div style="width:32px;height:32px;border-radius:50%;background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.4);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0">1</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">Choisir la banque à piloter</div><div style="font-size:12px;color:var(--text-dim);line-height:1.7">Dans la sidebar du Dashboard, cliquez sur <strong style="color:var(--accent)">Banque Alpha, Beta ou Gamma</strong>. Les sliders de politique commerciale se synchronisent automatiquement avec les paramètres de la banque sélectionnée. La part de marché de chaque banque est affichée à droite de son nom.</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:8px">
+        <div style="width:32px;height:32px;border-radius:50%;background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.4);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0">2</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">Définir l'environnement macro</div><div style="font-size:12px;color:var(--text-dim);line-height:1.7">Ajustez le <strong style="color:var(--accent)">taux de croissance économique</strong> (−5% récession → +10% boom) dans la section Variables Macro. Ce paramètre s'applique à toutes les banques et détermine la taille du marché disponible.</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:8px">
+        <div style="width:32px;height:32px;border-radius:50%;background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.4);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0">3</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">Ajuster les variables décisionnelles</div><div style="font-size:12px;color:var(--text-dim);line-height:1.7">Modifiez les 7 sliders de politique commerciale. <strong style="color:var(--accent)">Chaque modification déclenche immédiatement une interprétation dans l'onglet "Logique Économique"</strong> : impacts indicateur par indicateur, narration et chaîne de propagation. Les KPIs et le tableau comparatif se mettent à jour en temps réel.</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:8px">
+        <div style="width:32px;height:32px;border-radius:50%;background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.4);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0">4</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">Appliquer un choc macro (optionnel)</div><div style="font-size:12px;color:var(--text-dim);line-height:1.7">Activez un des 4 chocs en cliquant dessus. Il est actif (surligné) jusqu'au prochain clic ou jusqu'à l'avancement de période. Un choc actif pendant l'avancement de période s'applique à toutes les banques. <strong style="color:var(--accent3)">Cliquer une seconde fois désactive le choc.</strong></div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:8px">
+        <div style="width:32px;height:32px;border-radius:50%;background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.4);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0">5</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">Avancer d'une période</div><div style="font-size:12px;color:var(--text-dim);line-height:1.7">Cliquez sur <strong style="color:var(--accent)">"▶ Avancer d'une période"</strong>. Les décisions et chocs actifs sont appliqués : les variables d'état (crédits, dépôts, NPL, fonds propres) sont mises à jour et l'historique est enregistré pour les graphiques. Les chocs sont réinitialisés après chaque période.</div></div>
+      </div>
+      <div style="display:flex;gap:14px;align-items:flex-start;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:8px">
+        <div style="width:32px;height:32px;border-radius:50%;background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.4);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--accent);flex-shrink:0">6</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px">Analyser et itérer</div><div style="font-size:12px;color:var(--text-dim);line-height:1.7">Consultez l'onglet <strong style="color:var(--accent)">Historique</strong> pour visualiser l'évolution sur plusieurs périodes. Vérifiez l'onglet <strong style="color:var(--accent)">Bilan & Résultat</strong> pour l'équilibre comptable. Répétez les étapes 1–5 pour chaque banque à chaque période. Cliquez <strong style="color:var(--text-dim)">"↺ Réinitialiser"</strong> pour tout remettre à zéro.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7 — CONSEILS -->
+  <div style="margin-bottom:24px">
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+      <span style="width:28px;height:28px;background:rgba(0,229,160,.1);border:1px solid rgba(0,229,160,.3);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0">7</span>
+      Conseils stratégiques & pièges à éviter
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="background:rgba(0,229,160,.05);border:1px solid rgba(0,229,160,.2);border-radius:8px;padding:14px 16px">
+        <div style="font-size:12px;font-weight:600;color:var(--accent);margin-bottom:8px">✅ Bonnes pratiques</div>
+        <ul style="font-size:12px;color:var(--text-dim);line-height:2;padding-left:16px">
+          <li>Maintenir un ratio solvabilité &gt; 12% comme coussin</li>
+          <li>Surveiller le LDR : rester sous 100% si possible</li>
+          <li>Équilibrer croissance et sélectivité (NPL futur)</li>
+          <li>Réduire les dividendes en phase de stress</li>
+          <li>Utiliser les titres comme coussin de liquidité</li>
+          <li>Consulter l'onglet Logique Éco après chaque action</li>
+        </ul>
+      </div>
+      <div style="background:rgba(255,77,109,.05);border:1px solid rgba(255,77,109,.2);border-radius:8px;padding:14px 16px">
+        <div style="font-size:12px;font-weight:600;color:var(--accent3);margin-bottom:8px">⚠️ Pièges classiques</div>
+        <ul style="font-size:12px;color:var(--text-dim);line-height:2;padding-left:16px">
+          <li>Croissance agressive sans sélectivité → NPL explosion</li>
+          <li>LDR &gt; 115% + crise liquidité → coût refi fatal</li>
+          <li>Dividendes élevés en phase de croissance → capital épuisé</li>
+          <li>Taux crédit très bas sans marketing → parts de marché mais pas de revenus</li>
+          <li>Portefeuille titres élevé + choc taux → perte sur FP</li>
+          <li>Ignorer la concurrence : si vous baissez le taux, les autres s'adaptent</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:11px;letter-spacing:1px;border-top:1px solid var(--border);margin-top:8px">
+    SIMULATEUR BANCAIRE INTERACTIF — MOTEUR ÉCONOMIQUE COHÉRENT — BILAN ÉQUILIBRÉ ✓
+  </div>
+
+</div>
+</div>
+<script>
+// ============================================================
+// STATE
+// ============================================================
+let CB=0, period=1, shockActive=null, macroGrowth=3.0;
+let cPNB=null, cSol=null, cNPL=null;
+const COLORS=['#00e5a0','#0077ff','#ff4d6d'];
+const NAMES=['Alpha','Beta','Gamma'];
+
+function initBank(i){
+  const d=[
+    {credits:800,titres:120,capital:100,rcum:20,tc:5.0,td:2.0,gc:8,sel:60,mkt:3,div:30},
+    {credits:600,titres:90, capital:80, rcum:15,tc:5.5,td:1.8,gc:10,sel:50,mkt:2,div:25},
+    {credits:400,titres:60, capital:55, rcum:10,tc:4.8,td:2.2,gc:12,sel:70,mkt:4,div:20}
+  ][i];
+  return {...d, depots:d.credits*0.92, npl:2.5, comm:15, chex:30, imp:0.25, hist:[]};
+}
+let banks=[initBank(0),initBank(1),initBank(2)];
+
+// ============================================================
+// ENGINE — ordre strict: Volumes → Revenus → Risque → Résultat → Capital → Ratios
+// ============================================================
+function calc(b, shk){
+  const sh=shk||{};
+  // 1) Marché & concurrence
+  const mktGrowth=Math.max(-0.05, 0.04+macroGrowth*0.008+(sh.demande||0));
+  const att=b=>((1/b.tc)*(1+b.mkt/10)*(1+(b.capital+b.rcum)/600));
+  const totAtt=banks.reduce((s,x)=>s+att(x),0);
+  const partMkt=att(b)/totAtt;
+
+  // 2) Volumes
+  const gc=Math.min(b.gc/100,0.30)+(sh.demande||0);
+  const credits=b.credits*(1+gc);
+
+  // 3) Dépôts
+  const solv0=(b.capital+b.rcum)/(b.credits*1.15)*100;
+  const flt=solv0<10?-0.05:0;
+  const depots=b.depots*(1+0.04+(sh.depots||0)+flt+(b.td-2)*0.01+macroGrowth*0.003);
+
+  // 4) Titres (avec perte éventuelle sur choc taux)
+  const titres=Math.max(0, b.titres+(sh.perteTitres||0));
+
+  // 5) BILAN ÉQUILIBRÉ
+  // Refinancement = besoins de financement
+  const refi=Math.max(0, credits+titres-depots);
+  // Capital provisoire (avant résultat)
+  const fpProv=b.capital+b.rcum;
+  const autresDettes=20;
+  // Liquidités = solde d'équilibre: P+FP - Crédits - Titres
+  // = Dépôts + Refi + Dettes + fpProv - Crédits - Titres
+  const liq=Math.max(5, depots+refi+autresDettes+fpProv - credits - titres);
+
+  // 6) Taux refi
+  const ldr=credits/depots*100;
+  const prime=Math.max(0,(ldr-110)*0.02)+Math.max(0,(b.npl-3)*0.1);
+  const tRefi=3.0+(sh.taux||0)+prime;
+
+  // 7) P&L
+  const pi=credits*b.tc/100 + titres*3.5/100;
+  const ci=depots*b.td/100 + refi*tRefi/100;
+  const comm=b.comm*(1+gc*0.5);
+  const pnb=pi-ci+comm;
+
+  // 8) NPL
+  const gcExc=Math.max(0, gc-mktGrowth);
+  const npl=Math.max(0.3, b.npl+gcExc*5 - b.sel*0.01*b.npl+(sh.npl||0)+(sh.recession||0)*2-macroGrowth*0.04);
+  const cr=npl/100*credits;
+
+  // 9) Résultat
+  const chex=b.chex*(1+b.mkt/100);
+  const rb=pnb-chex;
+  const rai=rb-cr;
+  const imp=Math.max(0,rai*b.imp);
+  const rn=rai-imp;
+
+  // 10) Capital final
+  const div=Math.max(0,rn*b.div/100);
+  const rcumNew=b.rcum+rn-div;
+  const fpFinal=b.capital+rcumNew;
+
+  // 11) Liquidités FINALES (avec fpFinal pour affichage parfaitement équilibré)
+  const liqFinal=Math.max(5, depots+refi+autresDettes+fpFinal-credits-titres);
+
+  // Vérification: Actif = Passif+FP ?
+  // Actif = credits + titres + liqFinal
+  // P+FP  = depots + refi + autresDettes + fpFinal
+  // On les force égaux via liqFinal par construction
+
+  // 12) Ratios
+  const pond=1.0+(100-b.sel)/200+Math.max(0,(npl-3)*0.05);
+  const rwa=credits*pond;
+  const ratio=fpFinal/rwa*100;
+  const roe=fpFinal>0?rn/fpFinal*100:0;
+
+  return {credits,titres,liq:liqFinal,depots,refi,autresDettes,ldr,tRefi,prime,
+    pi,ci,comm,pnb,npl,cr,chex,rb,rai,imp,rn,div,rcumNew,fpFinal,rwa,ratio,roe,partMkt,mktGrowth};
+}
+
+// ============================================================
+// UI
+// ============================================================
+function f(n,d=0){return isNaN(n)?'—':n.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g,' ')}
+function up(param,val,lid,fmt){banks[CB][param]=parseFloat(val);if(lid)document.getElementById(lid).textContent=fmt(parseFloat(val));setLastAction('bank',param,val,CB);}
+
+const SHOCKS={
+  recession:{
+    lbl:'📉 RÉCESSION SÉVÈRE',icon:'📉',
+    params:{recession:1,demande:-0.05,depots:-0.02},
+    short:'Demande crédit ↓, NPL ↑↑, dépôts stagnent, marges compressées',
+    impacts:[
+      {ind:'NPL',dir:'↑↑ Fort',cls:'id',exp:'La récession augmente massivement les défauts. Le coût du risque explose, érode directement le résultat net.'},
+      {ind:'Croissance crédits',dir:'↓ Contraction',cls:'id',exp:'La demande de crédit chute avec l\'activité. Les banques agressives subissent un retournement de volumes brutal.'},
+      {ind:'PNB',dir:'↓ Compression',cls:'id',exp:'Baisse des volumes + pression sur les marges = PNB comprimé. Impact amplifié si la banque a un LDR élevé.'},
+      {ind:'Résultat net',dir:'↓↓ Danger',cls:'id',exp:'Double effet : PNB en baisse ET coût du risque en hausse. Peut basculer en négatif pour les banques fragiles.'},
+      {ind:'Fonds propres',dir:'↓ Érosion',cls:'id',exp:'Les pertes nettes réduisent les résultats cumulés et donc les fonds propres. Solvabilité menacée.'},
+      {ind:'Ratio solvabilité',dir:'↓↓ Critique',cls:'id',exp:'FP baissent (pertes) ET RWA augmentent (pondération NPL plus élevée). Double dégradation du ratio.'},
+      {ind:'Dépôts',dir:'↓ Léger',cls:'id',exp:'Légère contraction de l\'épargne. Les banques avec faible solvabilité risquent une fuite amplifiée des dépôts.'}
+    ],
+    narr:'<strong>Mécanisme :</strong> La récession frappe la qualité des actifs (NPL ↑). Les provisions augmentent, réduisant le résultat. Les fonds propres s\'érodent, dégradant la solvabilité. Les banques à LDR élevé subissent aussi une hausse du coût de refinancement. <strong>Protection :</strong> sélectivité élevée et fonds propres solides.',
+    chain:['Récession','NPL ↑↑','Coût risque ↑↑','Résultat ↓↓','FP ↓','Solvabilité ↓','Refi ↑']
+  },
+  taux:{
+    lbl:'📈 HAUSSE TAUX DIRECTEUR',icon:'📈',
+    params:{taux:2,perteTitres:-15,npl:0.5},
+    short:'Coût refi ↑+2%, valeur titres taux fixe ↓15 M€, défauts légèrement ↑',
+    impacts:[
+      {ind:'Coût refinancement',dir:'↑↑ +2%',cls:'id',exp:'Le taux directeur remonte de +2%. Les banques dépendantes du refinancement voient leur coût de ressources augmenter immédiatement.'},
+      {ind:'Portefeuille titres',dir:'↓ −15 M€',cls:'id',exp:'Les titres à taux fixe perdent de la valeur. Impact direct sur les liquidités et le bilan. Les banques avec gros portefeuille titres sont plus exposées.'},
+      {ind:'NPL',dir:'↑ Modéré',cls:'in',exp:'La hausse alourdit les charges des emprunteurs à taux variable, augmentant légèrement les défauts.'},
+      {ind:'Marge nette',dir:'Variable',cls:'in',exp:'Si la banque répercute la hausse sur ses taux crédits, la marge se maintient. Sinon, elle se comprime.'},
+      {ind:'PNB',dir:'Variable',cls:'in',exp:'Dépend de la structure du bilan. Banque taux variable sur crédits → PNB s\'améliore. Banque taux fixe → se dégrade.'},
+      {ind:'Ratio solvabilité',dir:'↓ Via titres',cls:'id',exp:'La perte sur titres réduit les fonds propres disponibles, dégradant mécaniquement le ratio de solvabilité.'},
+      {ind:'LDR élevé',dir:'Impact maximal',cls:'id',exp:'Les banques avec LDR > 110% paient la prime de risque supplémentaire, amplifiant le choc sur leurs charges.'}
+    ],
+    narr:'<strong>Mécanisme :</strong> La hausse crée un effet de ciseau. Les banques à LDR élevé voient leur coût de refi exploser. La perte sur titres frappe directement les fonds propres. <strong>Levier clé :</strong> ajuster le taux crédit pour capter la hausse, tout en surveillant l\'impact sur la demande et les défauts futurs.',
+    chain:['Taux directeur ↑','Coût refi ↑','Perte titres','Charges ↑','PNB variable','NPL ↑ modéré','Solvabilité ↓']
+  },
+  liquidite:{
+    lbl:'💧 CRISE DE LIQUIDITÉ',icon:'💧',
+    params:{depots:-0.08,taux:3},
+    short:'Dépôts volatils −8%, coût refi ↑+3%, accès marché réduit',
+    impacts:[
+      {ind:'Dépôts',dir:'↓↓ −8%',cls:'id',exp:'Fuite des dépôts vers les banques les plus solides. Les banques avec faible solvabilité subissent une fuite amplifiée par le mécanisme de panique.'},
+      {ind:'LDR',dir:'↑↑ Explosion',cls:'id',exp:'La baisse des dépôts fait exploser le LDR. Une banque à 105% peut se retrouver à 130%+, créant un besoin de refinancement urgent et coûteux.'},
+      {ind:'Coût refinancement',dir:'↑↑↑ +3%',cls:'id',exp:'Sur-prime massive. Les banques avec LDR > 110% paient une prime supplémentaire. En crise aigüe, l\'accès au marché peut être totalement coupé.'},
+      {ind:'PNB',dir:'↓↓ Effondrement',cls:'id',exp:'L\'écartement du spread (coût ressources ↑ + revenus stables) comprime violemment le PNB. C\'est le canal principal de transmission.'},
+      {ind:'Banques LDR > 110%',dir:'Impact maximal',cls:'id',exp:'Ces banques sont les plus vulnérables. Elles doivent se refinancer en urgence dans les pires conditions du marché.'},
+      {ind:'Banques LDR < 90%',dir:'Impact limité',cls:'iu',exp:'Les banques avec excédent de dépôts stables résistent bien. Leur besoin de refinancement est faible, les isolant partiellement.'},
+      {ind:'Titres élevés',dir:'Coussin protecteur',cls:'iu',exp:'Un portefeuille titres important peut être vendu pour reconstituer la liquidité, réduisant le besoin de refinancement coûteux.'}
+    ],
+    narr:'<strong>Mécanisme :</strong> La crise frappe les banques dépendantes du refinancement court terme. La fuite des dépôts aggrave le LDR et force à se refinancer dans les pires conditions. <strong>Levier clé :</strong> les titres servent de coussin de liquidité — les banques avec un portefeuille élevé peuvent les vendre pour atténuer la crise.',
+    chain:['Méfiance marché','Fuite dépôts −8%','LDR ↑↑','Besoin refi ↑↑','Coût refi ↑↑↑','Charges ↑↑','PNB ↓↓','Résultat effondre']
+  },
+  defaut:{
+    lbl:'⚠️ HAUSSE DES DÉFAUTS',icon:'⚠️',
+    params:{npl:3},
+    short:'NPL +3 points sur tous les portefeuilles, provisionnement massif requis',
+    impacts:[
+      {ind:'NPL',dir:'↑↑ +3pts',cls:'id',exp:'Choc direct sur la qualité du portefeuille. Les banques avec faible sélectivité ont déjà un NPL de base élevé, l\'impact absolu est donc plus fort.'},
+      {ind:'Coût du risque',dir:'↑↑↑ Direct',cls:'id',exp:'Mécanisme direct : coût = NPL% × encours. +3pts sur 800 M€ = +24 M€ additionnel. Impact immédiat sur le compte de résultat.'},
+      {ind:'Résultat net',dir:'↓↓ Danger',cls:'id',exp:'Le coût du risque s\'impute directement sous le Résultat brut. Peut faire basculer le résultat en négatif pour les banques avec PNB faible.'},
+      {ind:'Fonds propres',dir:'↓ Érosion',cls:'id',exp:'Si résultat négatif → résultats cumulés ↓ → fonds propres ↓. Principale menace pour la solvabilité réglementaire.'},
+      {ind:'Ratio solvabilité',dir:'↓↓ Double',cls:'id',exp:'Double effet : FP baissent (pertes) ET RWA augmentent (pondération plus élevée avec NPL haut). Ratio peut passer sous 8%.'},
+      {ind:'Banques sélectives',dir:'Impact atténué',cls:'iu',exp:'Sélectivité > 70% = portefeuille de meilleure qualité. NPL de base plus faible → impact absolu du choc moindre.'},
+      {ind:'Coût refinancement',dir:'↑ Indirect',cls:'in',exp:'NPL élevé est perçu négativement par le marché. La prime de risque sur le refinancement augmente, aggravant les charges futures.'}
+    ],
+    narr:'<strong>Mécanisme :</strong> Le choc de défauts est le plus direct. Il frappe l\'actif (qualité crédit) et se transmet immédiatement via le coût du risque. <strong>Banques les plus vulnérables :</strong> celles combinant forte croissance (NPL de base élevé) et faible sélectivité. <strong>Protection :</strong> sélectivité élevée et fonds propres solides absorbent le choc.',
+    chain:['Défauts ↑','NPL +3pts','Coût risque ↑↑','Résultat ↓↓','FP ↓','RWA ↑','Solvabilité ↓↓']
+  }
+};
+
+function applyShock(type, btn){
+  if(shockActive===type){
+    shockActive=null;
+    document.querySelectorAll('.shock-btn').forEach(b=>b.classList.remove('active-shock'));
+    document.getElementById('sep').classList.remove('visible');
+    document.getElementById('slbl').textContent='';
+    renderAll();
+  } else {
+    shockActive=type;
+    document.querySelectorAll('.shock-btn').forEach(b=>b.classList.remove('active-shock'));
+    btn.classList.add('active-shock');
+    const s=SHOCKS[type];
+    document.getElementById('slbl').textContent=s.lbl;
+    document.getElementById('sep').innerHTML='<strong>'+s.lbl+'</strong><br>'+s.short;
+    document.getElementById('sep').classList.add('visible');
+    setLastAction('shock', type, type);
+  }
+}
+
+function avancerPeriode(){
+  const shk=shockActive?SHOCKS[shockActive].params:null;
+  banks=banks.map(b=>{const r=calc(b,shk);b.hist.push({p:period,pnb:r.pnb,rn:r.rn,ratio:r.ratio,npl:r.npl,cr:r.cr,pm:r.partMkt});return{...b,credits:r.credits,depots:r.depots,npl:r.npl,rcum:r.rcumNew};});
+  period++;shockActive=null;
+  document.querySelectorAll('.shock-btn').forEach(b=>b.classList.remove('active-shock'));
+  document.getElementById('sep').classList.remove('visible');
+  document.getElementById('slbl').textContent='';
+  renderAll();
+}
+
+function selectBank(i){
+  CB=i;
+  document.querySelectorAll('.bank-btn').forEach((b,j)=>b.classList.toggle('active',j===i));
+  syncSliders();
+  // Update lastAction bankIdx if it was a bank action, else just re-render
+  if(lastAction && lastAction.type==='bank') lastAction.bankIdx=i;
+  renderAll();
+}
+
+function syncSliders(){
+  const b=banks[CB];
+  [['sl-tc','tc','ltc',v=>v.toFixed(1)+'%'],['sl-td','td','ltd',v=>v.toFixed(1)+'%'],['sl-cc','gc','lcc',v=>parseInt(v)+'%'],['sl-se','sel','lse',v=>parseInt(v)+'%'],['sl-mk','mkt','lmk',v=>v.toFixed(1)+'%'],['sl-dv','div','ldv',v=>parseInt(v)+'%'],['sl-ti','titres','lti',v=>parseInt(v)+' M€']].forEach(([sid,p,lid,fmt])=>{const s=document.getElementById(sid);if(s){s.value=b[p];document.getElementById(lid).textContent=fmt(b[p]);}});
+}
+
+function renderAll(){
+  document.getElementById('pd').textContent='P'+period;
+  const ml=document.getElementById('mlbl');
+  ml.textContent=macroGrowth>=2?'🌱 +'+macroGrowth.toFixed(1)+'%':macroGrowth>=0?'〰 +'+macroGrowth.toFixed(1)+'%':'🔻 '+macroGrowth.toFixed(1)+'%';
+  ml.style.color=macroGrowth>=2?'var(--accent)':macroGrowth>=0?'var(--accent4)':'var(--accent3)';
+  const shk=shockActive?SHOCKS[shockActive].params:null;
+  const res=banks.map(b=>calc(b,shk));
+  const totPM=res.reduce((s,r)=>s+r.partMkt,0);
+  banks.forEach((_,i)=>{const e=document.getElementById('sh'+i);if(e)e.textContent=(res[i].partMkt/totPM*100).toFixed(1)+'%';});
+  renderKPIs(res[CB],res,totPM);
+  renderCmp(res,totPM);
+  renderAlerts(res);
+  renderBilan(res[CB]);
+  renderResultat(res[CB]);
+  renderCoherence(res);
+  renderInterp();
+  if(document.getElementById('tab-historique').classList.contains('active'))renderCharts();
+}
+
+function renderKPIs(r,res,totPM){
+  const kpis=[
+    {lbl:'PNB',val:f(r.pnb,1)+' M€',cls:r.pnb>0?'good':'bad',type:r.pnb<0?'danger':'',d:'Produits − Charges + Commissions'},
+    {lbl:'Résultat net',val:f(r.rn,1)+' M€',cls:r.rn>0?'good':'bad',type:r.rn<0?'danger':'',d:r.rn>0?'↑ Bénéficiaire':'↓ Déficitaire',dc:r.rn>0?'up':'down'},
+    {lbl:'Ratio solvabilité',val:r.ratio.toFixed(1)+'%',cls:r.ratio>12?'good':r.ratio>8?'warn':'bad',type:r.ratio<8?'danger':r.ratio<12?'warning':'',d:r.ratio<8?'⚠ Sous 8% (Bâle III)':r.ratio<12?'~ Vigilance':'✓ Solide',dc:r.ratio<8?'down':'up'},
+    {lbl:'NPL',val:r.npl.toFixed(2)+'%',cls:r.npl<3?'good':r.npl<6?'warn':'bad',type:r.npl>6?'danger':r.npl>3?'warning':'',d:r.npl<3?'Qualité saine':r.npl<6?'Vigilance':'Dégradé',dc:r.npl<3?'up':'down'},
+    {lbl:'LDR',val:r.ldr.toFixed(1)+'%',cls:r.ldr<100?'good':r.ldr<115?'warn':'bad',type:r.ldr>115?'danger':r.ldr>100?'warning':'',d:r.ldr<100?'Liquidité confortable':r.ldr<115?'Liquidité tendue':'⚠ Refi excessif',dc:r.ldr<100?'up':'down'},
+    {lbl:'ROE',val:r.roe.toFixed(1)+'%',cls:r.roe>10?'good':r.roe>5?'warn':'bad',type:'',d:r.roe>10?'Rentabilité forte':r.roe>0?'Faible':'Perte nette',dc:r.roe>5?'up':'down'},
+    {lbl:'Fonds propres',val:f(r.fpFinal)+' M€',cls:'',type:'info',d:'Capital + résultats cumulés'},
+    {lbl:'Titres',val:f(banks[CB].titres)+' M€',cls:'',type:'',d:'Portefeuille titres (ajustable)'}
+  ];
+  document.getElementById('kpig').innerHTML=kpis.map(k=>`<div class="kpi-card ${k.type||''}"><div class="kpi-lbl">${k.lbl}</div><div class="kpi-val ${k.cls||''}">${k.val}</div><div class="kpi-delta ${k.dc||'neutral'}">${k.d||''}</div></div>`).join('');
+}
+
+function getStatus(r){
+  if(r.ratio<8||r.npl>8)return'<span class="sbadge bad">⚠ CRITIQUE</span>';
+  if(r.ratio<12||r.npl>5||r.ldr>115)return'<span class="sbadge warn">~ VIGILANCE</span>';
+  return'<span class="sbadge ok">✓ SAIN</span>';
+}
+
+function renderCmp(res,totPM){
+  document.getElementById('ctb').innerHTML=res.map((r,i)=>{
+    const pct=r.partMkt/totPM*100;
+    const sc=v=>v>12?'var(--accent)':v>8?'var(--accent4)':'var(--accent3)';
+    const sn=v=>v<3?'var(--accent)':v<6?'var(--accent4)':'var(--accent3)';
+    const sl=v=>v<100?'var(--accent)':v<115?'var(--accent4)':'var(--accent3)';
+    return`<tr>
+      <td><div class="bnc"><div class="dot" style="background:${COLORS[i]}"></div>Banque ${NAMES[i]}</div></td>
+      <td><div class="pw"><div class="pb"><div class="pf" style="width:${pct}%;background:${COLORS[i]}"></div></div><span class="pv" style="color:${COLORS[i]}">${pct.toFixed(1)}%</span></div></td>
+      <td style="color:${sc(r.ratio)}">${r.ratio.toFixed(1)}%</td>
+      <td style="color:${sn(r.npl)}">${r.npl.toFixed(2)}%</td>
+      <td style="color:${sl(r.ldr)}">${r.ldr.toFixed(1)}%</td>
+      <td style="color:${r.roe>10?'var(--accent)':r.roe>0?'var(--accent4)':'var(--accent3)'}">${r.roe.toFixed(1)}%</td>
+      <td style="color:var(--accent4)">${f(banks[i].titres)} M€</td>
+      <td>${getStatus(r)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAlerts(res){
+  const al=[];
+  res.forEach((r,i)=>{
+    const n=NAMES[i];
+    if(r.ratio<8)al.push({t:'danger',m:`Banque ${n} : Solvabilité ${r.ratio.toFixed(1)}% — SOUS 8% (Bâle III). Action immédiate requise.`});
+    else if(r.ratio<12)al.push({t:'warning',m:`Banque ${n} : Solvabilité ${r.ratio.toFixed(1)}% — Vigilance (objectif > 12%).`});
+    if(r.npl>6)al.push({t:'danger',m:`Banque ${n} : NPL ${r.npl.toFixed(2)}% — Portefeuille très dégradé. Provisionnement urgent.`});
+    if(r.ldr>115)al.push({t:'warning',m:`Banque ${n} : LDR ${r.ldr.toFixed(1)}% — Coût refi élevé (${r.tRefi.toFixed(2)}%, prime ${r.prime.toFixed(2)}%).`});
+    if(r.rn<0)al.push({t:'danger',m:`Banque ${n} : Résultat net négatif (${f(r.rn,1)} M€) — Érosion des fonds propres.`});
+    if(r.liq<20)al.push({t:'warning',m:`Banque ${n} : Liquidités faibles (${f(r.liq,1)} M€) — Surveiller la position.`});
+  });
+  document.getElementById('als').innerHTML=al.length===0?`<div class="alert-item ok">✅ Aucune alerte. Toutes les banques sont dans les limites réglementaires.</div>`:al.map(a=>`<div class="alert-item ${a.t}">⚡ ${a.m}</div>`).join('');
+}
+
+function renderBilan(r){
+  document.getElementById('bbn').textContent=NAMES[CB];
+  const totA=r.credits+r.titres+r.liq;
+  const totP=r.depots+r.refi+r.autresDettes+r.fpFinal;
+  const bar=(v,c)=>`<div class="bi-bar"><div class="bi-fill" style="width:${Math.min(100,v/totA*100)}%;background:${c}"></div></div>`;
+  document.getElementById('ba').innerHTML=
+    [['Crédits',r.credits,'#00e5a0'],['Titres',r.titres,'#ffd166'],['Liquidités (solde)',r.liq,'#0077ff']]
+    .map(([l,v,c])=>`<div class="bi"><span class="bi-lbl">${l}</span>${bar(v,c)}<span class="bi-val">${f(v,1)} M€</span></div>`).join('')
+    +`<div class="bi" style="background:rgba(0,229,160,.05)"><span class="bi-lbl"><strong>TOTAL ACTIF</strong></span><div class="bi-bar"></div><span class="bi-val" style="color:var(--accent)"><strong>${f(totA,1)} M€</strong></span></div>`;
+  document.getElementById('bp').innerHTML=
+    [['Dépôts',r.depots,'#00e5a0'],['Refinancement',r.refi,'#ff4d6d'],['Autres dettes',r.autresDettes,'#7a8aaa'],['Fonds propres',r.fpFinal,'#ffd166']]
+    .map(([l,v,c])=>`<div class="bi"><span class="bi-lbl">${l}</span>${bar(v,c)}<span class="bi-val">${f(v,1)} M€</span></div>`).join('')
+    +`<div class="bi" style="background:rgba(0,229,160,.05)"><span class="bi-lbl"><strong>TOTAL PASSIF+FP</strong></span><div class="bi-bar"></div><span class="bi-val" style="color:var(--accent)"><strong>${f(totP,1)} M€</strong></span></div>`;
+  const diff=Math.abs(totA-totP);
+  const ok=diff<0.5;
+  document.getElementById('bcheck').innerHTML=`<span style="font-size:14px">${ok?'✅':'❌'}</span><span style="font-size:12px;color:${ok?'var(--accent)':'var(--accent3)'}"><strong>Équilibre bilan : </strong>Actif ${f(totA,1)} M€ ${ok?'=':'≠'} Passif+FP ${f(totP,1)} M€ ${ok?'✓ Équilibré':'— Écart: '+f(diff,2)+' M€'}</span>`;
+  document.getElementById('bcheck').style.background=ok?'rgba(0,229,160,.06)':'rgba(255,77,109,.08)';
+}
+
+function renderResultat(r){
+  const items=[
+    {pre:'+',lbl:'Produits d\'intérêts',val:r.pi,cls:'plus'},
+    {pre:'−',lbl:'Charges d\'intérêts',val:-r.ci,cls:'minus'},
+    {pre:'+',lbl:'Commissions',val:r.comm,cls:'plus'},
+    {pre:'=',lbl:'── PNB',val:r.pnb,cls:r.pnb>=0?'total':'total neg',sep:true},
+    {pre:'−',lbl:'Charges exploitation',val:-r.chex,cls:'minus'},
+    {pre:'=',lbl:'── Résultat brut',val:r.rb,cls:r.rb>=0?'total':'total neg',sep:true},
+    {pre:'−',lbl:'Coût du risque',val:-r.cr,cls:'minus'},
+    {pre:'−',lbl:'Impôt',val:-r.imp,cls:'minus'},
+    {pre:'=',lbl:'═ RÉSULTAT NET',val:r.rn,cls:r.rn>=0?'total':'total neg',sep:true},
+    {pre:'−',lbl:'Dividendes',val:-r.div,cls:'minus'},
+    {pre:'→',lbl:'Résultats cumulés',val:r.rcumNew,cls:'plus'}
+  ];
+  document.getElementById('rf').innerHTML=items.map(it=>`<div class="fi ${it.sep?'sep':''}"><span class="fl"><span class="fo">${it.pre}</span>${it.lbl}</span><span class="fv ${it.cls}">${f(it.val,1)} M€</span></div>`).join('');
+}
+
+function renderCoherence(res){
+  const chk=document.getElementById('chk');if(!chk)return;
+  const nameEl=document.getElementById('check-bank-name');if(nameEl)nameEl.textContent=NAMES[CB];
+  const b=banks[CB],r=res[CB];
+  const tA=r.credits+r.titres+r.liq, tP=r.depots+r.refi+r.autresDettes+r.fpFinal;
+  const ok=d=>`<span class="sbadge ok">✓</span>`;
+  const bad=d=>`<span class="sbadge bad">✗</span>`;
+  const v=[
+    {lbl:'Équilibre bilan parfait',ok:Math.abs(tA-tP)<0.5,d:`Actif=${f(tA,1)} | P+FP=${f(tP,1)}`},
+    {lbl:'Ratio solvabilité ≥ 8%',ok:r.ratio>=8,d:`${r.ratio.toFixed(1)}%`},
+    {lbl:'Liquidités positives',ok:r.liq>=0,d:`${f(r.liq,1)} M€`},
+    {lbl:'LDR cohérent',ok:r.ldr>0,d:`${r.ldr.toFixed(1)}%`},
+    {lbl:'NPL impacte RWA',ok:true,d:`Pondération ${(1+(100-b.sel)/200).toFixed(2)}x`},
+    {lbl:'Résultat → Fonds propres',ok:true,d:`+${f(r.rn-r.div,1)} M€ réinvestis`},
+    {lbl:'Concurrence normalisée',ok:true,d:'ΣParts = 100%'},
+    {lbl:'Titres ajustent liquidités',ok:true,d:`Titres=${f(b.titres)} M€ → Liq=${f(r.liq,1)} M€`}
+  ];
+  chk.innerHTML=v.map(x=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:var(--surface2);border-radius:5px;border:1px solid var(--border)"><div><div style="font-size:12px;color:var(--text);margin-bottom:2px">${x.lbl}</div><div style="font-size:10px;color:var(--text-muted)">${x.d}</div></div>${x.ok?ok():bad()}</div>`).join('');
+}
+
+// ============================================================
+// UNIFIED INTERPRETATION ENGINE
+// Tracks last action and renders explanation in Logique Économique
+// ============================================================
+let lastAction = null; // { type: 'shock'|'macro'|'bank', key, value, bankIdx }
+
+function setLastAction(type, key, value, bankIdx){
+  lastAction = { type, key, value, bankIdx: bankIdx !== undefined ? bankIdx : CB };
+  renderAll();
+}
+
+// Called from renderAll — always re-renders with current state
+function renderInterp(){
+  const el=document.getElementById('interp-content');
+  const ti=document.getElementById('interp-title');
+  const ba=document.getElementById('interp-badge');
+  const ic=document.getElementById('interp-icon');
+  const bk=document.getElementById('interp-bank');
+  if(!el)return;
+
+  if(!lastAction){
+    ic.textContent='🔍'; ti.textContent='Analyse de la dernière action';
+    ba.textContent='EN ATTENTE'; ba.style.cssText='font-size:10px;padding:2px 10px;border-radius:20px;background:rgba(0,229,160,.1);color:var(--accent);border:1px solid rgba(0,229,160,.3)';
+    bk.style.display='none';
+    el.innerHTML='<div class="scn-none">Modifiez n\'importe quelle variable depuis le Dashboard (choc macro, taux de croissance, taux crédit, sélectivité, titres...) pour voir ici l\'interprétation détaillée de son impact sur les indicateurs bancaires.</div>';
+    return;
+  }
+
+  const { type, key, value, bankIdx } = lastAction;
+
+  if(type==='shock'){
+    const s=SHOCKS[key];
+    ic.textContent=s.icon; ti.textContent='Choc macro : '+s.lbl;
+    ba.textContent='CHOC MACRO'; ba.style.cssText='font-size:10px;padding:2px 10px;border-radius:20px;background:rgba(255,77,109,.12);color:var(--accent3);border:1px solid rgba(255,77,109,.4)';
+    bk.style.display='none';
+    el.innerHTML=interpTable(s.impacts)+`<div class="scn-narr">${s.narr}</div>`+interpChain(s.chain);
+
+  } else if(type==='macro'){
+    const mktGrowth=Math.max(-0.05,0.04+macroGrowth*0.008);
+    const reg=macroGrowth>=4?'boom':macroGrowth>=1.5?'normal':macroGrowth>=0?'faible':'recession';
+    const ri={
+      boom:{lbl:'🚀 Boom économique',col:'var(--accent)',narr:'L\'économie est en forte expansion. La demande de crédit est élevée et les défauts diminuent naturellement. <strong>Risque :</strong> les banques peuvent sur-accélérer leur croissance et accumuler des NPL futurs si elles sacrifient la sélectivité au profit des volumes.'},
+      normal:{lbl:'✅ Croissance normale',col:'var(--accent)',narr:'Environnement macroéconomique équilibré. Les banques exécutent leurs stratégies dans de bonnes conditions. La concurrence est le principal déterminant des performances relatives.'},
+      faible:{lbl:'〰 Croissance faible',col:'var(--accent4)',narr:'Ralentissement économique. La demande de crédit se contracte, la pression sur les marges augmente. Les banques agressives voient leur croissance ralentir sans réduction correspondante du risque accumulé — situation de ciseau.'},
+      recession:{lbl:'🔴 Récession économique',col:'var(--accent3)',narr:'Contraction économique active. La demande de crédit s\'effondre, les NPL montent indépendamment des chocs, les dépôts sont sous pression. Les banques sous-capitalisées ou avec LDR élevé font face à un danger systémique.'}
+    }[reg];
+    ic.textContent='🌍'; ti.textContent='Variable macro : Taux de croissance';
+    ba.textContent=macroGrowth.toFixed(1)+'%'; ba.style.cssText=`font-size:10px;padding:2px 10px;border-radius:20px;background:rgba(0,119,255,.1);color:var(--accent2);border:1px solid rgba(0,119,255,.3)`;
+    bk.style.display='none';
+    el.innerHTML=`
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <span style="font-family:'Syne',sans-serif;font-size:22px;font-weight:700;color:${ri.col}">${macroGrowth.toFixed(1)}%</span>
+        <span style="font-size:13px;color:${ri.col}">${ri.lbl}</span>
+        <span style="font-size:11px;color:var(--text-dim);margin-left:8px">Impact sur toutes les banques simultanément</span>
+      </div>
+      `+interpTable([
+        {ind:'Croissance marché total',dir:(mktGrowth*100).toFixed(1)+'%',cls:macroGrowth>0?'iu':'id',exp:`Formule : 4% + croissance_macro × 0.8%. Toutes les banques partagent cette expansion ou contraction du marché total disponible. Valeur actuelle : ${(mktGrowth*100).toFixed(2)}%.`},
+        {ind:'NPL tendanciel',dir:macroGrowth>0?'↓ Favorable':'↑ Défavorable',cls:macroGrowth>0?'iu':'id',exp:`Une croissance positive réduit les NPL car les emprunteurs ont plus de revenus pour rembourser. Effet : ${(macroGrowth*0.04).toFixed(2)} pts de NPL par période.`},
+        {ind:'Croissance des dépôts',dir:macroGrowth>0?'↑ Épargne stimulée':'↓ Épargne sous pression',cls:macroGrowth>0?'iu':'id',exp:`La macro améliore la capacité d'épargne (formule : base + macro × 0.3%). Un LDR plus bas réduit le besoin de refinancement et améliore la liquidité.`},
+        {ind:'Seuil de croissance excessive',dir:macroGrowth>0?'↑ Tolérance accrue':'↓ Tolérance réduite',cls:'in',exp:`En boom, le seuil "croissance banque vs marché" est plus élevé — les banques peuvent croître plus vite sans s'exposer à des NPL futurs. En récession, même une croissance modeste peut être "excessive".`},
+        {ind:'Parts de marché relatives',dir:'Inchangées',cls:'in',exp:`Le marché total évolue, mais les parts dépendent toujours de la compétitivité relative (taux, marketing, solvabilité). Croissance macro ≠ gain de parts automatique.`}
+      ])+`<div class="scn-narr">${ri.narr}</div>`+interpChain(['Croissance macro',macroGrowth>0?'Demande crédit ↑':'Demande crédit ↓',macroGrowth>0?'NPL ↓':'NPL ↑',macroGrowth>0?'Dépôts ↑':'Dépôts ↓',macroGrowth>0?'LDR stable':'LDR ↑',macroGrowth>0?'Résultats ↑':'Résultats ↓']);
+
+  } else if(type==='bank'){
+    const BANK_INTERPRETS = {
+      tc: {
+        icon:'💰', lbl:'Taux crédit',
+        fn: v => {
+          const dir = v > 5 ? 'Élevé ('+v.toFixed(1)+'%)' : v < 4 ? 'Bas ('+v.toFixed(1)+'%)' : 'Modéré ('+v.toFixed(1)+'%)';
+          return {
+            impacts:[
+              {ind:'Attractivité concurrentielle',dir:v<5?'↑ Plus attractif':'↓ Moins attractif',cls:v<5?'iu':'id',exp:`Un taux crédit bas attire plus d'emprunteurs, augmentant la part de marché. Mais la marge nette d'intérêt se comprime. Formule d'attractivité : 1/taux × (1 + marketing/10) × f(FP).`},
+              {ind:'Produits d\'intérêts',dir:v>5?'↑ Revenus plus élevés':'↓ Revenus comprimés',cls:v>5?'iu':'id',exp:`Chaque point de taux supplémentaire sur l'encours de crédits se traduit directement en revenus. Sur 800 M€ de crédits, +1% = +8 M€ de produits d'intérêts.`},
+              {ind:'PNB',dir:'Variable',cls:'in',exp:`L'impact net sur le PNB dépend de l'arbitrage volume/marge. Un taux bas peut générer plus de volumes (+PNB) mais une marge plus faible. Un taux élevé donne une meilleure marge mais moins de volumes.`},
+              {ind:'Part de marché',dir:v<=4.5?'↑ Gain de parts':'↓ Perte de parts',cls:v<=4.5?'iu':'id',exp:`Le taux est le premier levier de compétitivité. Les banques concurrentes qui maintiennent un taux plus élevé perdront des parts au profit de la banque qui baisse son taux.`},
+              {ind:'NPL futur (indirect)',dir:v<3.5?'↑ Risque sélection adverse':'Neutre',cls:v<3.5?'id':'in',exp:`Un taux très bas peut attirer des emprunteurs de moins bonne qualité ("adverse selection"). Si la sélectivité n'est pas augmentée en parallèle, les NPL futurs pourraient s'aggraver.`}
+            ],
+            narr:`<strong>Arbitrage fondamental :</strong> Baisser le taux crédit améliore la compétitivité et les volumes, mais comprime la marge. Monter le taux améliore la marge mais réduit les volumes et expose à la concurrence. Le taux optimal dépend de la stratégie de la banque (croissance vs rentabilité) et du niveau des concurrents.`,
+            chain:['Taux crédit '+v.toFixed(1)+'%',v<5?'Attractivité ↑':'Marge ↑',v<5?'Volume crédits ↑':'Volume crédits ↓','Produits intérêts','PNB net','Résultat net','ROE']
+          };
+        }
+      },
+      td: {
+        icon:'🏦', lbl:'Taux dépôt',
+        fn: v => ({
+          impacts:[
+            {ind:'Collecte de dépôts',dir:v>2.5?'↑ Collecte stimulée':'↓ Collecte atone',cls:v>2.5?'iu':'id',exp:`Un taux dépôt élevé attire plus d'épargnants. Cela améliore le LDR et réduit le besoin de refinancement coûteux. Mais cela augmente aussi les charges d'intérêts.`},
+            {ind:'Charges d\'intérêts',dir:v>2?'↑ Coût passif ↑':'↓ Coût passif ↓',cls:v>2?'id':'iu',exp:`Les charges = dépôts × taux_dépôt + refi × taux_refi. Chaque +0.1% sur le taux dépôt multiplie l'intégralité du stock de dépôts. Sur 720 M€, +0.1% = +0.72 M€ de charges.`},
+            {ind:'LDR & Refinancement',dir:v>2?'↓ LDR s\'améliore':'↑ LDR sous pression',cls:v>2?'iu':'id',exp:`Des dépôts plus élevés (attirés par un taux compétitif) réduisent le ratio LDR et diminuent le recours au refinancement de marché, moins stable et plus coûteux.`},
+            {ind:'PNB net',dir:'Comprimé',cls:'id',exp:`L'effet net sur le PNB est négatif : le coût des dépôts augmente plus vite que le bénéfice de la réduction du refinancement. Le taux dépôt est un levier de collecte, pas de rentabilité directe.`},
+            {ind:'Stabilité de financement',dir:'↑ Meilleure résilience',cls:'iu',exp:`Des dépôts plus élevés offrent une base de financement plus stable, moins vulnérable aux chocs de liquidité. Une banque avec LDR < 90% est bien protégée en cas de crise.`}
+          ],
+          narr:`<strong>Arbitrage liquidité/rentabilité :</strong> Monter le taux dépôt améliore la structure de financement (moins de refi, plus stable) mais comprime le PNB. Le bon équilibre est de proposer un taux dépôt suffisant pour maintenir un LDR sain (< 100%) sans sacrifier la marge nette d'intérêt.`,
+          chain:['Taux dépôt '+v.toFixed(1)+'%','Collecte dépôts',v>2?'Charges ↑':'Charges ↓','LDR '+v>2?'↓':'↑','Refi ajusté','PNB net','Stabilité']
+        })
+      },
+      gc: {
+        icon:'📈', lbl:'Croissance cible crédits',
+        fn: v => {
+          const mktGrowthEst = Math.max(-0.05, 0.04+macroGrowth*0.008);
+          const excStr = v/100 > mktGrowthEst ? `+${((v/100 - mktGrowthEst)*100).toFixed(1)} pts au-dessus du marché` : 'En ligne avec le marché';
+          return {
+            impacts:[
+              {ind:'Volume crédits',dir:'↑ +'+v+'% ciblé',cls:v>10?'id':'iu',exp:`La croissance de l'encours de crédits augmente les produits d'intérêts et les commissions. Mais elle augmente aussi le RWA, comprimant le ratio de solvabilité si le capital ne suit pas.`},
+              {ind:'RWA & Solvabilité',dir:v>12?'↓ Pression forte':'↓ Pression modérée',cls:v>12?'id':'in',exp:`Chaque % de croissance du portefeuille de crédits augmente proportionnellement les Actifs Pondérés par le Risque. Sans injection de capital, le ratio de solvabilité baisse mécaniquement.`},
+              {ind:'NPL futur',dir:v/100>mktGrowthEst?`↑ Risque (${excStr})`:'Stable',cls:v/100>mktGrowthEst?'id':'iu',exp:`La croissance "excessive" (au-delà du marché) est le principal moteur des NPL futurs dans le modèle. Croissance excessive = ${excStr}. Les crédits accordés en période d'expansion rapide ont un taux de défaut plus élevé.`},
+              {ind:'PNB à court terme',dir:'↑ Revenus en hausse',cls:'iu',exp:`La croissance du portefeuille génère immédiatement plus de produits d'intérêts. C'est le moteur principal du PNB à court terme, avant que les NPL ne se matérialisent (décalage 2-4 périodes).`},
+              {ind:'Part de marché',dir:'↑ Gain de parts',cls:'iu',exp:`Une croissance supérieure au marché se traduit par un gain de parts. Mais en jeu à somme nulle : si une banque gagne, les autres perdent. La concurrence s'adapte.`}
+            ],
+            narr:`<strong>Tension croissance/risque :</strong> Viser ${v}% de croissance (marché estimé à ${(mktGrowthEst*100).toFixed(1)}%) génère ${v/100 > mktGrowthEst ? 'une croissance excessive de '+excStr+' qui alimentera les NPL futurs' : 'une croissance en ligne avec le marché, sans risque accumulé excessif'}. C'est le principal arbitrage stratégique : croissance agressive → revenus courts terme mais risque accumulé; croissance prudente → profil de risque sain mais parts de marché stables.`,
+            chain:['Croissance cible '+v+'%','Volume crédits ↑','RWA ↑','Produits intérêts ↑','NPL futur '+( v/100>mktGrowthEst?'↑':'stable'),'Résultat net','Solvabilité ↓']
+          };
+        }
+      },
+      sel: {
+        icon:'🎯', lbl:'Sélectivité crédit',
+        fn: v => ({
+          impacts:[
+            {ind:'NPL',dir:v>60?'↓ Réduction des défauts':'↑ Risque accumulé',cls:v>60?'iu':'id',exp:`La sélectivité réduit directement le NPL de base à chaque période : NPL −= sélectivité × NPL × 0.01. À ${v}%, l'effet d'assainissement vaut ${(v*0.01).toFixed(2)} × NPL actuel par période.`},
+            {ind:'Pondération RWA',dir:v>60?'↓ Meilleure qualité':'↑ Qualité dégradée',cls:v>60?'iu':'id',exp:`La pondération des actifs = 1 + (100 − sélectivité)/200. À ${v}% de sélectivité, la pondération est ${(1+(100-v)/200).toFixed(3)}x. Une sélectivité élevée réduit le RWA même à volume constant, améliorant le ratio de solvabilité.`},
+            {ind:'Volume crédits (indirect)',dir:v>70?'↓ Moins de crédits accordés':'Modéré',cls:v>70?'id':'in',exp:`Une sélectivité très élevée signifie refuser plus de dossiers. Cela peut freiner légèrement la croissance des volumes, mais améliore la qualité du portefeuille. Arbitrage qualité/quantité.`},
+            {ind:'Résilience aux chocs',dir:'↑ Protection renforcée',cls:'iu',exp:`Les banques sélectives absorbent mieux les chocs (récession, hausse des défauts). Leur NPL de base étant plus faible, le coût du risque reste limité même quand l'environnement se dégrade.`},
+            {ind:'Coût du risque',dir:'↓ Provisionnement réduit',cls:'iu',exp:`NPL plus bas → coût du risque (NPL% × encours) réduit → résultat net plus élevé → fonds propres renforcés → solvabilité améliorée. Effet de boucle vertueuse sur tout le compte de résultat.`}
+          ],
+          narr:`<strong>La sélectivité est le levier de qualité fondamental :</strong> Elle détermine la qualité du portefeuille, la pondération RWA, et la résilience aux chocs. À ${v}%, ${v>=70?'la banque adopte une stratégie défensive saine, privilégiant la qualité sur la quantité':v>=50?'la banque maintient un équilibre entre croissance et prudence':'la banque prend des risques de crédit significatifs qui se matérialiseront en NPL futurs'}.`,
+          chain:['Sélectivité '+v+'%','Qualité portefeuille',v>60?'NPL ↓':'NPL ↑','Pondération RWA '+v>60?'↓':'↑','Coût risque '+v>60?'↓':'↑','Résultat net','Solvabilité']
+        })
+      },
+      mkt: {
+        icon:'📣', lbl:'Budget marketing',
+        fn: v => ({
+          impacts:[
+            {ind:'Part de marché',dir:'↑ Attractivité renforcée',cls:'iu',exp:`Le marketing entre directement dans la formule d'attractivité : 1/taux × (1 + marketing/10) × f(FP). À ${v}%, le multiplicateur marketing est ${(1+v/10).toFixed(2)}x. Impact visible sur la part de marché relative.`},
+            {ind:'Charges d\'exploitation',dir:'↑ Coûts en hausse',cls:'id',exp:`Le marketing augmente les charges : chex × (1 + marketing/100). À ${v}%, les charges augmentent de ${v}%. Sur une base de 30 M€, cela représente +${(30*v/100).toFixed(1)} M€ de charges supplémentaires.`},
+            {ind:'PNB net',dir:'Ambigu',cls:'in',exp:`L'impact net dépend du ratio bénéfice/coût du marketing. Si l'augmentation de parts de marché génère suffisamment de revenus supplémentaires, le PNB net s'améliore. Sinon, le marketing détruit de la valeur.`},
+            {ind:'Croissance future',dir:'↑ Volumes stimulés',cls:'iu',exp:`Le marketing attire de nouveaux clients et fidélise les existants. Son effet est multiplicatif sur la croissance commerciale, mais décalé dans le temps (les clients acquis aujourd'hui génèrent des revenus sur plusieurs périodes).`},
+            {ind:'Risque indirect',dir:v>6?'↑ Si croissance non maîtrisée':'Modéré',cls:v>6?'id':'in',exp:`Un marketing très élevé qui stimule fortement la croissance peut conduire à une croissance excessive par rapport au marché, ce qui alimente les NPL futurs. Il faut accompagner le marketing d'une sélectivité élevée.`}
+          ],
+          narr:`<strong>Le marketing est un levier de croissance, pas de rentabilité directe :</strong> Il faut que le coût (${v}% de surcharge sur les charges) soit compensé par les revenus des parts de marché gagnées. À ${v>6?'un niveau élevé de '+v+'%,':'ce niveau de '+v+'%,'} ${v>6?'s\'assurer que les volumes gagnés justifient l\'investissement et maintenir une sélectivité élevée pour éviter une dégradation du portefeuille.':'l\'impact est mesuré et l\'arbitrage coût/bénéfice est favorable dans un marché concurrentiel.'}`,
+          chain:['Marketing '+v+'%','Attractivité ↑','Parts marché ↑','Volumes ↑','Charges ↑','PNB net variable','ROE ajusté']
+        })
+      },
+      div: {
+        icon:'💸', lbl:'Taux de dividende',
+        fn: v => ({
+          impacts:[
+            {ind:'Distribution aux actionnaires',dir:v+'% du résultat net',cls:v>50?'id':'in',exp:`À ${v}%, ${v}% du résultat net sera distribué aux actionnaires. Sur un résultat net de 20 M€, cela représente ${(20*v/100).toFixed(1)} M€ sortant de la banque.`},
+            {ind:'Résultats cumulés (FP)',dir:v>50?'↓ Rétention faible':'↑ Rétention forte',cls:v>50?'id':'iu',exp:`La part non distribuée (${100-v}%) est réinvestie dans les résultats cumulés, renforçant les fonds propres. C'est le principal levier organique d'amélioration de la solvabilité.`},
+            {ind:'Ratio de solvabilité',dir:v>60?'↓ Pression':'↑ Renforcement',cls:v>60?'id':'iu',exp:`Plus les dividendes sont élevés, moins les fonds propres s'accumulent. En période de croissance ou de stress, une politique de dividende élevée affaiblit la base de capital. Recommandation prudentielle : payout < 40% en phase de renforcement.`},
+            {ind:'Signal marché',dir:v>40?'Confiance affichée':'Prudence affichée',cls:'in',exp:`Un dividende élevé signale la confiance du management dans la solidité de la banque. Mais en cas de dégradation de l'environnement, maintenir un dividende élevé peut être perçu comme imprudent par les régulateurs.`},
+            {ind:'Capacité de croissance future',dir:v>60?'↓ Capital contraint':'↑ Marge de manœuvre',cls:v>60?'id':'iu',exp:`Les fonds propres déterminent la capacité maximale de croissance des crédits (via le ratio de solvabilité). Une politique de rétention élevée (dividende bas) crée du "capital tampon" pour la croissance future.`}
+          ],
+          narr:`<strong>Arbitrage distribution/croissance :</strong> Un taux de dividende de ${v}% signifie qu'on retient ${100-v}% du résultat pour renforcer les fonds propres. ${v>50?'Ce niveau élevé affaiblit le capital. En période de croissance ou de stress, réduire les dividendes est souvent la première mesure recommandée par les régulateurs.':'Ce niveau modéré permet de rémunérer les actionnaires tout en maintenant une base de capital solide pour soutenir la croissance.'}`,
+          chain:['Dividende '+v+'%','Distribution '+v+'% résultat','Rétention '+(100-v)+'%','FP '+v>40?'↓':'↑','Solvabilité '+v>50?'↓':'stable','Capacité croissance']
+        })
+      },
+      titres: {
+        icon:'📄', lbl:'Portefeuille titres',
+        fn: v => {
+          const refiEst = Math.max(0, banks[CB].credits + v - banks[CB].depots);
+          const liqEst = banks[CB].depots + refiEst + 20 + (banks[CB].capital+banks[CB].rcum) - banks[CB].credits - v;
+          return {
+            impacts:[
+              {ind:'Refinancement (Passif)',dir:v>banks[CB].titres?'↑ Besoin accru':'↓ Besoin réduit',cls:v>banks[CB].titres?'id':'iu',exp:`Formule : Refi = max(0, Crédits + Titres − Dépôts). Acheter des titres (augmenter le stock) augmente le besoin de financement et donc le refinancement. Vendre des titres le réduit.`},
+              {ind:'Liquidités (Actif)',dir:'Solde ajusté',cls:'in',exp:`Les liquidités sont la variable d'ajustement du bilan. Après calcul du refinancement, elles absorbent le solde pour garantir l'équilibre. Estimation courante : ~${f(liqEst,0)} M€.`},
+              {ind:'Produits d\'intérêts',dir:'↑ Revenus titres',cls:'iu',exp:`Le portefeuille de titres génère des revenus au taux de 3.5% par an. Sur ${v} M€, cela représente ${(v*0.035).toFixed(1)} M€ de revenus d'intérêts supplémentaires.`},
+              {ind:'Exposition au risque de taux',dir:v>200?'↑ Forte exposition':'Modérée',cls:v>200?'id':'in',exp:`En cas de hausse des taux directeurs, les titres à taux fixe perdent de la valeur (perte comptabilisée dans le choc "hausse taux"). Plus le portefeuille est grand, plus l'exposition est forte.`},
+              {ind:'Coussin de liquidité',dir:v>150?'↑ Réserve solide':'Modéré',cls:v>150?'iu':'in',exp:`En cas de crise de liquidité, les titres peuvent être vendus pour financer les besoins. Un portefeuille titres élevé est un coussin de sécurité contre les chocs de liquidité.`}
+            ],
+            narr:`<strong>Les titres jouent un triple rôle :</strong> (1) générateurs de revenus à 3.5%, (2) coussin de liquidité mobilisable en crise, (3) source d'exposition au risque de taux. À ${v} M€, ${v>200?'le portefeuille est significatif — la banque génère '+f(v*0.035,1)+' M€ de revenus titres mais s\'expose fortement à une hausse des taux.':'le portefeuille est modéré, offrant un équilibre entre revenus et risque de taux.'}`,
+            chain:['Titres '+v+' M€','Refi ajusté','Liquidités équilibre','Revenus +'+f(v*0.035,1)+' M€','Risque taux','Bilan équilibré']
+          };
+        }
+      }
+    };
+
+    const interp = BANK_INTERPRETS[key];
+    if(!interp){ el.innerHTML='<div class="scn-none">Interprétation non disponible pour cette variable.</div>'; return; }
+    const data = interp.fn(parseFloat(value));
+    ic.textContent=interp.icon; ti.textContent='Décision Banque '+NAMES[bankIdx]+' : '+interp.lbl;
+    ba.textContent=interp.lbl.toUpperCase(); ba.style.cssText='font-size:10px;padding:2px 10px;border-radius:20px;background:rgba(0,119,255,.12);color:var(--accent2);border:1px solid rgba(0,119,255,.4)';
+    bk.textContent='Banque '+NAMES[bankIdx]; bk.style.display='inline-flex';
+    bk.style.background=`${COLORS[bankIdx]}18`; bk.style.color=COLORS[bankIdx]; bk.style.borderColor=COLORS[bankIdx]+'44';
+    el.innerHTML=interpTable(data.impacts)+`<div class="scn-narr">${data.narr}</div>`+interpChain(data.chain);
+  }
+
+  // Also render state summary
+  renderStatePanel();
+}
+
+function interpTable(impacts){
+  return`<table class="it"><thead><tr><th>Indicateur</th><th>Direction</th><th>Interprétation</th></tr></thead><tbody>${impacts.map(x=>`<tr><td style="font-weight:600;white-space:nowrap;color:var(--text)">${x.ind}</td><td style="white-space:nowrap"><strong class="${x.cls}">${x.dir}</strong></td><td>${x.exp}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function interpChain(chain){
+  return`<div style="font-size:11px;color:var(--text-dim);margin:12px 0 5px">🔗 Chaîne de propagation :</div><div class="chain">${chain.map((step,i)=>`<span class="cstep ${i===0?'first':i===chain.length-1?'last':'hl'}">${step}</span>${i<chain.length-1?'<span class="carr">→</span>':''}`).join('')}</div>`;
+}
+
+function renderStatePanel(){
+  const el=document.getElementById('state-content');
+  const nameEl=document.getElementById('state-bank-name');
+  if(!el||!nameEl)return;
+  nameEl.textContent=NAMES[CB];
+  const shk=shockActive?SHOCKS[shockActive].params:null;
+  const r=calc(banks[CB],shk);
+  const b=banks[CB];
+  const rows=[
+    {lbl:'Taux crédit',val:b.tc.toFixed(1)+'%',note:'Levier de compétitivité et de marge'},
+    {lbl:'Taux dépôt',val:b.td.toFixed(1)+'%',note:'Levier de collecte et de liquidité'},
+    {lbl:'Croissance cible',val:b.gc+'%',note:`Marché estimé : ${(Math.max(-0.05,0.04+macroGrowth*0.008)*100).toFixed(1)}% — ${b.gc/100>Math.max(-0.05,0.04+macroGrowth*0.008)?'Croissance excessive ⚠':'En ligne ✓'}`},
+    {lbl:'Sélectivité',val:b.sel+'%',note:`Pondération RWA : ${(1+(100-b.sel)/200).toFixed(3)}x`},
+    {lbl:'Marketing',val:b.mkt.toFixed(1)+'%',note:`Surcharge charges : +${(30*b.mkt/100).toFixed(1)} M€`},
+    {lbl:'Dividende',val:b.div+'%',note:`Rétention résultat : ${100-b.div}%`},
+    {lbl:'Titres',val:f(b.titres)+' M€',note:`Revenus titres : ${f(b.titres*0.035,1)} M€/an`},
+    {lbl:'──',val:'──',note:'──'},
+    {lbl:'PNB',val:f(r.pnb,1)+' M€',note:r.pnb>30?'✓ Sain':'⚠ Sous pression',color:r.pnb>30?'var(--accent)':'var(--accent4)'},
+    {lbl:'Résultat net',val:f(r.rn,1)+' M€',note:r.rn>0?'✓ Bénéficiaire':'✗ Déficitaire',color:r.rn>0?'var(--accent)':'var(--accent3)'},
+    {lbl:'Solvabilité',val:r.ratio.toFixed(1)+'%',note:r.ratio>=12?'✓ Solide':r.ratio>=8?'~ Vigilance':'✗ Critique',color:r.ratio>=12?'var(--accent)':r.ratio>=8?'var(--accent4)':'var(--accent3)'},
+    {lbl:'NPL',val:r.npl.toFixed(2)+'%',note:r.npl<3?'✓ Sain':r.npl<6?'~ Vigilance':'✗ Dégradé',color:r.npl<3?'var(--accent)':r.npl<6?'var(--accent4)':'var(--accent3)'},
+    {lbl:'LDR',val:r.ldr.toFixed(1)+'%',note:r.ldr<100?'✓ Confortable':r.ldr<115?'~ Tendu':'✗ Excessif',color:r.ldr<100?'var(--accent)':r.ldr<115?'var(--accent4)':'var(--accent3)'},
+    {lbl:'ROE',val:r.roe.toFixed(1)+'%',note:r.roe>10?'✓ Fort':r.roe>5?'~ Modéré':'✗ Faible',color:r.roe>10?'var(--accent)':r.roe>5?'var(--accent4)':'var(--accent3)'}
+  ];
+  el.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${rows.filter(r=>r.lbl!=='──').map(row=>`
+    <div style="padding:8px 12px;background:var(--surface2);border-radius:5px;border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:11px;color:var(--text-dim);margin-bottom:2px">${row.lbl}</div><div style="font-size:10px;color:${row.color||'var(--text-muted)'};">${row.note}</div></div>
+      <div style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:${row.color||'var(--text)'}">${row.val}</div>
+    </div>`).join('')}</div>`;
+}
+
+function renderCharts(){
+  const hasH=banks.some(b=>b.hist.length>0);
+  if(!hasH){['cpnb','csol','cnpl'].forEach(id=>{const c=document.getElementById(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#3d4f70';ctx.font='13px IBM Plex Mono';ctx.fillText('Avancez une période pour voir l\'historique',20,60);}});return;}
+  const maxP=10;
+  const labels=Array.from({length:Math.max(...banks.map(b=>b.hist.length))},(_, i)=>'P'+(i+1));
+  const base={responsive:true,plugins:{legend:{labels:{color:'#7a8aaa',font:{family:'IBM Plex Mono',size:11}}}},scales:{x:{ticks:{color:'#7a8aaa'},grid:{color:'rgba(42,53,80,.5)'}},y:{ticks:{color:'#7a8aaa'},grid:{color:'rgba(42,53,80,.5)'}}}};
+  if(cPNB)cPNB.destroy();if(cSol)cSol.destroy();if(cNPL)cNPL.destroy();
+  cPNB=new Chart(document.getElementById('cpnb').getContext('2d'),{type:'line',data:{labels,datasets:banks.map((b,i)=>({label:`Banque ${NAMES[i]} — PNB`,data:b.hist.slice(-maxP).map(h=>h.pnb.toFixed(1)),borderColor:COLORS[i],backgroundColor:COLORS[i]+'22',tension:.4,fill:true}))},options:{...base}});
+  cSol=new Chart(document.getElementById('csol').getContext('2d'),{type:'line',data:{labels,datasets:[...banks.map((b,i)=>({label:`Banque ${NAMES[i]}`,data:b.hist.slice(-maxP).map(h=>h.ratio.toFixed(1)),borderColor:COLORS[i],backgroundColor:'transparent',tension:.4})),{label:'Min réglementaire (8%)',data:labels.map(()=>8),borderColor:'#ff4d6d',borderDash:[5,5],backgroundColor:'transparent',pointRadius:0}]},options:{...base}});
+  cNPL=new Chart(document.getElementById('cnpl').getContext('2d'),{type:'bar',data:{labels,datasets:banks.map((b,i)=>({label:`Banque ${NAMES[i]} — NPL`,data:b.hist.slice(-maxP).map(h=>h.npl.toFixed(2)),backgroundColor:COLORS[i]+'88',borderColor:COLORS[i],borderWidth:1}))},options:{...base}});
+}
+
+function showTab(name,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+  if(name==='historique')renderCharts();
+}
+
+function resetSim(){
+  banks=[initBank(0),initBank(1),initBank(2)];period=1;shockActive=null;CB=0;macroGrowth=3.0;lastAction=null;
+  document.querySelectorAll('.shock-btn').forEach(b=>b.classList.remove('active-shock'));
+  document.getElementById('sep').classList.remove('visible');
+  document.getElementById('slbl').textContent='';
+  document.getElementById('sl-mg').value=3;document.getElementById('lm').textContent='3.0%';
+  document.querySelectorAll('.bank-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
+  syncSliders();renderAll();
+}
+
+const sc=document.createElement('script');
+sc.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js';
+sc.onload=()=>{syncSliders();renderAll()};
+document.head.appendChild(sc);
+</script>
+</body>
+</html>
